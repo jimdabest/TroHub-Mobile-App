@@ -199,10 +199,10 @@ class InvoiceViewModel : ViewModel() {
                                 realInvoiceId = inv.id,
                                 contractId = matchedContract?.id ?: "",
                                 roomCode = inv.roomCode ?: "Phòng",
-                                tenantName = inv.tenantName ?: "Khách thuê",
+                                tenantName = inv.tenantName ?: matchedContract?.tenantName ?: "Khách thuê",
                                 tenantPhone = matchedContract?.note,
                                 period = periodDisplay,
-                                roomRent = matchedContract?.monthlyRent ?: (inv.totalAmount * 0.7),
+                                roomRent = inv.totalAmount, // Đồng bộ đúng tổng tiền thực tế trên hóa đơn Backend
                                 electricUnitPrice = electricPrice,
                                 waterUnitPrice = waterPrice,
                                 totalBackendAmount = inv.totalAmount,
@@ -221,19 +221,19 @@ class InvoiceViewModel : ViewModel() {
                                     tenantName = contract.tenantName ?: "Khách thuê",
                                     period = periodDisplay,
                                     roomRent = contract.monthlyRent ?: 3000000.0,
-                                    electricOld = 100.0 + index * 20,
-                                    electricNew = 150.0 + index * 25,
+                                    electricOld = 0.0,
+                                    electricNew = 0.0,
                                     electricUnitPrice = electricPrice,
-                                    waterOld = 30.0 + index * 5,
-                                    waterNew = 38.0 + index * 7,
+                                    waterOld = 0.0,
+                                    waterNew = 0.0,
                                     waterUnitPrice = waterPrice,
-                                    otherServicesAmount = 100000.0,
+                                    otherServicesAmount = 0.0,
                                     isPaid = false,
                                     note = "Chưa phát hành hóa đơn"
                                 )
                             }
                         } else {
-                            getMockInvoices(periodDisplay, electricPrice, waterPrice)
+                            emptyList()
                         }
                     }
 
@@ -252,18 +252,20 @@ class InvoiceViewModel : ViewModel() {
                     val periodDisplay = "Tháng ${_uiState.value.selectedMonth}/${_uiState.value.selectedYear}"
                     _uiState.value = _uiState.value.copy(
                         isLoading = false,
-                        invoices = getMockInvoices(periodDisplay, 3500.0, 20000.0),
+                        properties = propertyList,
+                        selectedProperty = null,
+                        invoices = emptyList(),
                         bankName = savedBank,
                         bankAccount = savedAcc,
-                        accountOwner = savedOwner
+                        accountOwner = savedOwner,
+                        errorMessage = if (propertyList.isEmpty()) "Không tìm thấy khu trọ nào thuộc quyền quản lý của bạn" else null
                     )
                 }
             } catch (e: Exception) {
-                val periodDisplay = "Tháng ${_uiState.value.selectedMonth}/${_uiState.value.selectedYear}"
                 _uiState.value = _uiState.value.copy(
                     isLoading = false,
-                    invoices = getMockInvoices(periodDisplay, 3500.0, 20000.0),
-                    errorMessage = "Chế độ ngoại tuyến: ${e.localizedMessage}"
+                    invoices = emptyList(),
+                    errorMessage = "Lỗi nạp dữ liệu hóa đơn: ${e.localizedMessage}"
                 )
             }
         }
