@@ -19,3 +19,13 @@ data class PaymentCreationResponse(
     val payment: PaymentResponse,
     val invoice: InvoiceSummaryResponse
 )
+
+data class OnlinePaymentRequest(
+    val amount: Double? = null
+)
+
+data class OnlinePaymentResponse(
+    val paymentUrl: String,
+    val transactionId: String,
+    val txnRef: String
+)

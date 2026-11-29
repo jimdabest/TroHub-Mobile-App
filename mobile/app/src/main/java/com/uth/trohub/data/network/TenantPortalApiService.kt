@@ -5,6 +5,8 @@ import com.uth.trohub.data.model.InvoiceResponse
 import com.uth.trohub.data.model.InvoiceSummaryResponse
 import com.uth.trohub.data.model.LinkTenantRequest
 import com.uth.trohub.data.model.LinkedTenantResponse
+import com.uth.trohub.data.model.OnlinePaymentRequest
+import com.uth.trohub.data.model.OnlinePaymentResponse
 import com.uth.trohub.data.model.PaymentResponse
 import com.uth.trohub.data.model.TenantContractResponse
 import retrofit2.Response
@@ -34,6 +36,12 @@ interface TenantPortalApiService {
     suspend fun getPayments(
         @Path("invoiceId") invoiceId: String
     ): Response<ApiResponse<List<PaymentResponse>>>
+
+    @POST("tenant-portal/invoices/{invoiceId}/vnpay/create-url")
+    suspend fun createVnPayUrl(
+        @Path("invoiceId") invoiceId: String,
+        @Body request: OnlinePaymentRequest? = null
+    ): Response<ApiResponse<OnlinePaymentResponse>>
 
     @POST("tenant-portal/link")
     suspend fun link(

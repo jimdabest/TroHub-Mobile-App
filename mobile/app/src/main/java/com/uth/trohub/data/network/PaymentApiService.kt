@@ -2,6 +2,8 @@ package com.uth.trohub.data.network
 
 import com.uth.trohub.data.model.ApiResponse
 import com.uth.trohub.data.model.InvoiceSummaryResponse
+import com.uth.trohub.data.model.OnlinePaymentRequest
+import com.uth.trohub.data.model.OnlinePaymentResponse
 import com.uth.trohub.data.model.PaymentCreationResponse
 import com.uth.trohub.data.model.PaymentRequest
 import com.uth.trohub.data.model.PaymentResponse
@@ -20,6 +22,13 @@ interface PaymentApiService {
         @Path("invoiceId") invoiceId: String,
         @Body request: PaymentRequest
     ): Response<ApiResponse<PaymentCreationResponse>>
+
+    @POST("properties/{propertyId}/invoices/{invoiceId}/vnpay/create-url")
+    suspend fun createVnPayUrl(
+        @Path("propertyId") propertyId: String,
+        @Path("invoiceId") invoiceId: String,
+        @Body request: OnlinePaymentRequest? = null
+    ): Response<ApiResponse<OnlinePaymentResponse>>
 
     @GET("properties/{propertyId}/invoices/{invoiceId}/payments")
     suspend fun list(

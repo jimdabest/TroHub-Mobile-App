@@ -3,6 +3,8 @@ package com.uth.trohub.ui.screens.tenantportal
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -400,14 +402,24 @@ fun TenantPortalScreen(
         }
     }
 
-    // BOTTOM SHEET HOẶC DIALOG XEM CHI TIẾT HÓA ĐƠN & QUÉT VIETQR
+    // BOTTOM SHEET HOẶC DIALOG XEM CHI TIẾT HÓA ĐƠN & QUÉT VIETQR / VNPAY
     if (uiState.selectedInvoiceDetail != null) {
         val detail = uiState.selectedInvoiceDetail!!
         TenantInvoiceDetailDialog(
             invoice = detail,
             contract = uiState.currentContract,
             formatter = formatter,
-            onDismiss = { viewModel.dismissInvoiceDetail() }
+            onDismiss = { viewModel.dismissInvoiceDetail() },
+            onPayWithVnPay = { invId ->
+                viewModel.createVnPayPayment(invId) { url ->
+                    try {
+                        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+                        context.startActivity(intent)
+                    } catch (e: Exception) {
+                        Toast.makeText(context, "Không mở được trình duyệt: ${e.localizedMessage}", Toast.LENGTH_SHORT).show()
+                    }
+                }
+            }
         )
     }
 }
@@ -500,7 +512,8 @@ private fun TenantInvoiceDetailDialog(
     invoice: InvoiceResponse,
     contract: TenantContractResponse?,
     formatter: NumberFormat,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    onPayWithVnPay: (String) -> Unit
 ) {
     val context = LocalContext.current
     val bankName = contract?.bankName ?: "MB"
@@ -629,6 +642,19 @@ private fun TenantInvoiceDetailDialog(
                         Icon(Icons.Default.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(6.dp))
                         Text("Sao chép số tài khoản", fontSize = 12.sp)
+                    }
+
+                    // Nút thanh toán Online qua Cổng VNPay Sandbox
+                    Spacer(Modifier.height(4.dp))
+                    Button(
+                        onClick = { onPayWithVnPay(invoice.id) },
+                        colors = ButtonDefaults.buttonColors(containerColor = PrimaryGreen),
+                        modifier = Modifier.fillMaxWidth().height(48.dp),
+                        shape = RoundedCornerShape(10.dp)
+                    ) {
+                        Icon(Icons.Default.CreditCard, contentDescription = null, tint = White, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text("Thanh toán Online qua Cổng VNPay", color = White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                     }
                 }
             }

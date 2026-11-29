@@ -156,6 +156,29 @@ class TenantPortalViewModel : ViewModel() {
         _uiState.value = _uiState.value.copy(selectedInvoiceDetail = null)
     }
 
+    /**
+     * Tạo đường dẫn thanh toán trực tuyến qua cổng VNPay Sandbox
+     */
+    fun createVnPayPayment(invoiceId: String, onUrlReady: (String) -> Unit) {
+        viewModelScope.launch {
+            try {
+                val res = RetrofitClient.tenantPortalApi.createVnPayUrl(invoiceId)
+                if (res.isSuccessful && res.body()?.code == 1000) {
+                    val url = res.body()?.result?.paymentUrl
+                    if (!url.isNullOrBlank()) {
+                        onUrlReady(url)
+                    } else {
+                        _uiState.value = _uiState.value.copy(errorMessage = "Không tạo được link VNPay")
+                    }
+                } else {
+                    _uiState.value = _uiState.value.copy(errorMessage = "Lỗi VNPay: ${res.body()?.message ?: res.code()}")
+                }
+            } catch (e: Exception) {
+                _uiState.value = _uiState.value.copy(errorMessage = "Lỗi kết nối VNPay: ${e.localizedMessage}")
+            }
+        }
+    }
+
     fun clearMessages() {
         _uiState.value = _uiState.value.copy(errorMessage = null, successMessage = null)
     }
