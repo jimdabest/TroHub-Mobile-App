@@ -34,9 +34,26 @@ import com.uth.trohub.ui.screens.tenants.TenantListScreen
 import com.uth.trohub.ui.theme.TroHubTheme
 
 class MainActivity : FragmentActivity() {
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleDeepLink(intent)
+    }
+
+    private fun handleDeepLink(intent: android.content.Intent?) {
+        val data = intent?.data ?: return
+        if (data.scheme == "trohub" && data.host == "payment-result") {
+            val status = data.getQueryParameter("status")
+            if (status == "success") {
+                Toast.makeText(this, "🎉 Nhận kết quả: Thanh toán VNPay thành công!", Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         TokenManager.init(this)
+        handleDeepLink(intent)
         enableEdgeToEdge()
 
         setContent {
