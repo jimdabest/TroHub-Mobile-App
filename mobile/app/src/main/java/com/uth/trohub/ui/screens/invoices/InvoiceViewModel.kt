@@ -287,9 +287,28 @@ class InvoiceViewModel : ViewModel() {
 
                 if (res.isSuccessful && res.body()?.code == 1000) {
                     val result = res.body()?.result
+                    val createdCount = result?.created?.size ?: 0
+                    val skippedList = result?.skipped ?: emptyList()
+                    val skipSummary = if (skippedList.isNotEmpty()) {
+                        " (Bỏ qua ${skippedList.size} phòng: " + skippedList.joinToString(", ") { s ->
+                            val rCode = s.roomCode ?: "P"
+                            val reasonText = when (s.reason) {
+                                "MISSING_METER_READING" -> "chưa ghi điện nước"
+                                "ALREADY_INVOICED" -> "đã lập hóa đơn"
+                                "NO_ACTIVE_CONTRACT" -> "không có hợp đồng"
+                                else -> s.detail ?: s.reason ?: ""
+                            }
+                            "$rCode ($reasonText)"
+                        } + ")"
+                    } else ""
+
                     _uiState.value = _uiState.value.copy(
                         isGenerating = false,
-                        successMessage = "Đã tạo ${result?.generated ?: 0} hóa đơn mới thành công! (Bỏ qua: ${result?.skipped ?: 0})"
+                        successMessage = if (createdCount > 0) {
+                            "Đã tạo thành công $createdCount hóa đơn mới!$skipSummary"
+                        } else {
+                            "Không có hóa đơn mới nào được tạo.$skipSummary"
+                        }
                     )
                     loadData(force = true)
                     onComplete?.invoke(true)

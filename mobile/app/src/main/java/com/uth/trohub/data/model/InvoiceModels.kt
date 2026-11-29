@@ -44,12 +44,22 @@ data class InvoiceGenerationRequest(
     val dueDate: String? = null    // "2026-11-15"
 )
 
-data class InvoiceGenerationResponse(
-    val period: String,
-    val generated: Int,
-    val skipped: Int,
-    val invoices: List<InvoiceSummaryResponse> = emptyList()
+data class SkippedRoom(
+    val roomId: String? = null,
+    val roomCode: String? = null,
+    val reason: String? = null,    // ALREADY_INVOICED | NO_ACTIVE_CONTRACT | MISSING_METER_READING
+    val detail: String? = null
 )
+
+data class InvoiceGenerationResponse(
+    val created: List<InvoiceSummaryResponse> = emptyList(),
+    val skipped: List<SkippedRoom> = emptyList()
+) {
+    val generated: Int
+        get() = created.size
+    val skippedCount: Int
+        get() = skipped.size
+}
 
 data class InvoiceItemRequest(
     val description: String,
