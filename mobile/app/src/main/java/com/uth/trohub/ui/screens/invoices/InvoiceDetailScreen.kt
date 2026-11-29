@@ -28,6 +28,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import com.uth.trohub.data.model.InvoiceResponse
 import com.uth.trohub.ui.components.StatusChip
 import com.uth.trohub.ui.theme.*
 import java.text.NumberFormat
@@ -43,6 +44,7 @@ import java.util.Locale
 @Composable
 fun InvoiceDetailScreen(
     invoice: InvoiceItemUiModel,
+    backendDetail: InvoiceResponse? = null,
     bankName: String,
     bankAccount: String,
     accountOwner: String,
@@ -99,6 +101,7 @@ fun InvoiceDetailScreen(
             // 2. Bảng kê chi tiết các khoản phí
             FeeBreakdownCard(
                 invoice = invoice,
+                backendDetail = backendDetail,
                 formatter = formatter
             )
 
@@ -241,6 +244,7 @@ private fun TotalAmountCard(
 @Composable
 private fun FeeBreakdownCard(
     invoice: InvoiceItemUiModel,
+    backendDetail: InvoiceResponse? = null,
     formatter: NumberFormat
 ) {
     Card(
@@ -262,39 +266,58 @@ private fun FeeBreakdownCard(
 
             Spacer(Modifier.height(14.dp))
 
-            // 1. Tiền phòng
-            FeeLineItem(
-                title = "1. Tiền thuê phòng cơ bản",
-                subTitle = "Cố định theo hợp đồng",
-                amountFormatted = formatter.format(invoice.roomRent)
-            )
+            if (backendDetail != null && backendDetail.items.isNotEmpty()) {
+                // Hiển thị danh sách chi tiết thực tế từ Backend
+                backendDetail.items.forEachIndexed { index, item ->
+                    FeeLineItem(
+                        title = "${index + 1}. ${item.description}",
+                        subTitle = if (item.quantity != null && item.unitPrice != null) {
+                            "${item.quantity} x ${formatter.format(item.unitPrice)}"
+                        } else {
+                            item.type ?: ""
+                        },
+                        amountFormatted = formatter.format(item.amount)
+                    )
+                    if (index < backendDetail.items.size - 1) {
+                        HorizontalDivider(modifier = Modifier.padding(vertical = 10.dp), color = LightMint.copy(alpha = 0.6f))
+                    }
+                }
+            } else {
+                // Fallback tính toán cơ bản
+                // 1. Tiền phòng
+                FeeLineItem(
+                    title = "1. Tiền thuê phòng cơ bản",
+                    subTitle = "Cố định theo hợp đồng",
+                    amountFormatted = formatter.format(invoice.roomRent)
+                )
 
-            HorizontalDivider(modifier = Modifier.padding(vertical = 10.dp), color = LightMint.copy(alpha = 0.6f))
+                HorizontalDivider(modifier = Modifier.padding(vertical = 10.dp), color = LightMint.copy(alpha = 0.6f))
 
-            // 2. Tiền điện
-            FeeLineItem(
-                title = "2. Tiền điện sinh hoạt",
-                subTitle = "Số cũ: ${invoice.electricOld.toInt()} | Số mới: ${invoice.electricNew.toInt()} (Dùng: ${invoice.electricUsage.toInt()} kWh x ${formatter.format(invoice.electricUnitPrice)})",
-                amountFormatted = formatter.format(invoice.electricAmount)
-            )
+                // 2. Tiền điện
+                FeeLineItem(
+                    title = "2. Tiền điện sinh hoạt",
+                    subTitle = "Số cũ: ${invoice.electricOld.toInt()} | Số mới: ${invoice.electricNew.toInt()} (Dùng: ${invoice.electricUsage.toInt()} kWh x ${formatter.format(invoice.electricUnitPrice)})",
+                    amountFormatted = formatter.format(invoice.electricAmount)
+                )
 
-            HorizontalDivider(modifier = Modifier.padding(vertical = 10.dp), color = LightMint.copy(alpha = 0.6f))
+                HorizontalDivider(modifier = Modifier.padding(vertical = 10.dp), color = LightMint.copy(alpha = 0.6f))
 
-            // 3. Tiền nước
-            FeeLineItem(
-                title = "3. Tiền nước sinh hoạt",
-                subTitle = "Số cũ: ${invoice.waterOld.toInt()} | Số mới: ${invoice.waterNew.toInt()} (Dùng: ${invoice.waterUsage.toInt()} m³ x ${formatter.format(invoice.waterUnitPrice)})",
-                amountFormatted = formatter.format(invoice.waterAmount)
-            )
+                // 3. Tiền nước
+                FeeLineItem(
+                    title = "3. Tiền nước sinh hoạt",
+                    subTitle = "Số cũ: ${invoice.waterOld.toInt()} | Số mới: ${invoice.waterNew.toInt()} (Dùng: ${invoice.waterUsage.toInt()} m³ x ${formatter.format(invoice.waterUnitPrice)})",
+                    amountFormatted = formatter.format(invoice.waterAmount)
+                )
 
-            HorizontalDivider(modifier = Modifier.padding(vertical = 10.dp), color = LightMint.copy(alpha = 0.6f))
+                HorizontalDivider(modifier = Modifier.padding(vertical = 10.dp), color = LightMint.copy(alpha = 0.6f))
 
-            // 4. Dịch vụ khác
-            FeeLineItem(
-                title = "4. Phí dịch vụ chung",
-                subTitle = "Rác, Wifi, Vệ sinh khu vực chung",
-                amountFormatted = formatter.format(invoice.otherServicesAmount)
-            )
+                // 4. Dịch vụ khác
+                FeeLineItem(
+                    title = "4. Phí dịch vụ chung",
+                    subTitle = "Rác, Wifi, Vệ sinh khu vực chung",
+                    amountFormatted = formatter.format(invoice.otherServicesAmount)
+                )
+            }
         }
     }
 }

@@ -369,6 +369,30 @@ class InvoiceViewModel : ViewModel() {
     }
 
     /**
+     * Tải chi tiết đầy đủ của hóa đơn từ Backend (GET /properties/{id}/invoices/{invoiceId})
+     * để lấy bảng kê items thực tế (tiền phòng ngày lẻ, điện, nước...)
+     */
+    fun loadInvoiceDetail(invoiceId: String) {
+        val propId = _uiState.value.selectedProperty?.id ?: TokenManager.getActivePropertyId()
+        val invoice = _uiState.value.invoices.find { it.id == invoiceId }
+        val realId = invoice?.realInvoiceId ?: invoiceId
+        if (!propId.isNullOrBlank() && !realId.startsWith("PENDING-") && !realId.startsWith("INV-")) {
+            viewModelScope.launch {
+                try {
+                    val res = RetrofitClient.invoiceApi.get(propId, realId)
+                    if (res.isSuccessful && res.body()?.code == 1000) {
+                        _uiState.value = _uiState.value.copy(selectedInvoiceDetail = res.body()?.result)
+                    }
+                } catch (_: Exception) {}
+            }
+        }
+    }
+
+    fun dismissInvoiceDetail() {
+        _uiState.value = _uiState.value.copy(selectedInvoiceDetail = null)
+    }
+
+    /**
      * Xóa hóa đơn (DELETE /properties/{id}/invoices/{invoiceId})
      */
     fun deleteInvoice(invoiceId: String) {

@@ -59,10 +59,14 @@ fun InvoiceListScreen(
     if (selectedInvoiceForDetail != null) {
         InvoiceDetailScreen(
             invoice = selectedInvoiceForDetail!!,
+            backendDetail = uiState.selectedInvoiceDetail,
             bankName = uiState.bankName,
             bankAccount = uiState.bankAccount,
             accountOwner = uiState.accountOwner,
-            onBackClick = { selectedInvoiceForDetail = null },
+            onBackClick = {
+                selectedInvoiceForDetail = null
+                viewModel.dismissInvoiceDetail()
+            },
             onConfirmPayment = { invoiceId ->
                 viewModel.confirmPayment(invoiceId)
                 selectedInvoiceForDetail = selectedInvoiceForDetail?.copy(isPaid = true)
@@ -215,7 +219,10 @@ fun InvoiceListScreen(
                     InvoiceRoomCard(
                         invoice = invoice,
                         formatter = formatter,
-                        onClick = { selectedInvoiceForDetail = invoice },
+                        onClick = {
+                            selectedInvoiceForDetail = invoice
+                            viewModel.loadInvoiceDetail(invoice.id)
+                        },
                         onQuickPay = { viewModel.confirmPayment(invoice.id) }
                     )
                 }
@@ -481,7 +488,11 @@ private fun InvoiceRoomCard(
                         color = TextPrimary
                     )
                     Text(
-                        text = "Tiền phòng: ${formatter.format(invoice.roomRent)} • Điện: ${invoice.electricUsage.toInt()} kWh",
+                        text = if (invoice.totalBackendAmount != null) {
+                            "Tổng cần thu: ${formatter.format(invoice.totalAmount)} • ${invoice.period}"
+                        } else {
+                            "Tiền phòng: ${formatter.format(invoice.roomRent)} • Điện: ${invoice.electricUsage.toInt()} kWh"
+                        },
                         fontSize = 12.sp,
                         color = TextSecondary
                     )
