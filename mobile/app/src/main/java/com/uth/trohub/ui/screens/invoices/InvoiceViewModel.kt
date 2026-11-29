@@ -146,10 +146,6 @@ class InvoiceViewModel : ViewModel() {
 
         viewModelScope.launch {
             try {
-                // Đọc thông tin ngân hàng lưu trong TokenManager
-                val savedBank = TokenManager.getBankName() ?: "MB"
-                val savedAcc = TokenManager.getBankAccount() ?: "0838337115"
-
                 // 1. Tải danh sách nhà trọ
                 val propRes = RetrofitClient.propertyApi.listMine()
                 val propertyList = if (propRes.isSuccessful && propRes.body()?.code == 1000) {
@@ -158,6 +154,11 @@ class InvoiceViewModel : ViewModel() {
 
                 val savedPropId = TokenManager.getActivePropertyId()
                 val activeProp = propertyList.find { it.id == savedPropId } ?: propertyList.firstOrNull()
+
+                // Thông tin tài khoản ngân hàng: Ưu tiên từ nhà trọ backend -> cài đặt TokenManager -> mặc định
+                val savedBank = activeProp?.bankName ?: TokenManager.getBankName() ?: "MB"
+                val savedAcc = activeProp?.bankAccountNumber ?: TokenManager.getBankAccount() ?: "0838337115"
+                val savedOwner = activeProp?.bankAccountHolder ?: "Pham Nguyen"
 
                 if (activeProp != null) {
                     TokenManager.saveActiveProperty(activeProp.id, activeProp.name)
@@ -244,7 +245,8 @@ class InvoiceViewModel : ViewModel() {
                         invoices = mappedInvoices,
                         servicePrices = services,
                         bankName = savedBank,
-                        bankAccount = savedAcc
+                        bankAccount = savedAcc,
+                        accountOwner = savedOwner
                     )
                 } else {
                     val periodDisplay = "Tháng ${_uiState.value.selectedMonth}/${_uiState.value.selectedYear}"
@@ -252,7 +254,8 @@ class InvoiceViewModel : ViewModel() {
                         isLoading = false,
                         invoices = getMockInvoices(periodDisplay, 3500.0, 20000.0),
                         bankName = savedBank,
-                        bankAccount = savedAcc
+                        bankAccount = savedAcc,
+                        accountOwner = savedOwner
                     )
                 }
             } catch (e: Exception) {

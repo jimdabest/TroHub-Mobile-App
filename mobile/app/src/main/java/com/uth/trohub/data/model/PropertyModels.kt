@@ -6,6 +6,9 @@ data class PropertyResponse(
     val address: String? = null,
     val description: String? = null,
     val myRole: String? = null,
+    val bankName: String? = null,
+    val bankAccountNumber: String? = null,
+    val bankAccountHolder: String? = null,
     val createdAt: String? = null,
     val updatedAt: String? = null
 )
@@ -13,7 +16,10 @@ data class PropertyResponse(
 data class PropertyRequest(
     val name: String,
     val address: String? = null,
-    val description: String? = null
+    val description: String? = null,
+    val bankName: String? = null,
+    val bankAccountNumber: String? = null,
+    val bankAccountHolder: String? = null
 )
 
 data class MemberResponse(
