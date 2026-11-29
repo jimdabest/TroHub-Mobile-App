@@ -139,4 +139,8 @@ object RetrofitClient {
     val revenueReportApi: RevenueReportApiService by lazy {
         retrofit.create(RevenueReportApiService::class.java)
     }
+
+    val tenantPortalApi: TenantPortalApiService by lazy {
+        retrofit.create(TenantPortalApiService::class.java)
+    }
 }

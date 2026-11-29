@@ -13,6 +13,10 @@ object TokenManager {
     private const val KEY_BANK_NAME = "bank_name"
     private const val KEY_BANK_ACCOUNT = "bank_account"
     private const val KEY_ONBOARDING_COMPLETED = "onboarding_completed"
+    private const val KEY_USER_MODE = "user_mode"
+
+    const val MODE_TENANT = "TENANT"
+    const val MODE_LANDLORD = "LANDLORD"
 
     private var prefs: SharedPreferences? = null
 
@@ -87,6 +91,14 @@ object TokenManager {
 
     fun setOnboardingCompleted(completed: Boolean) {
         prefs?.edit()?.putBoolean(KEY_ONBOARDING_COMPLETED, completed)?.apply()
+    }
+
+    fun getUserMode(): String {
+        return prefs?.getString(KEY_USER_MODE, MODE_TENANT) ?: MODE_TENANT
+    }
+
+    fun setUserMode(mode: String) {
+        prefs?.edit()?.putString(KEY_USER_MODE, mode)?.apply()
     }
 
     fun clearSession() {

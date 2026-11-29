@@ -6,4 +6,5 @@ object AppRoute {
     const val Register = "register"
     const val MeterReading = "meter_reading"
     const val RevenueReport = "revenue_report"
+    const val TenantPortal = "tenant_portal"
 }
