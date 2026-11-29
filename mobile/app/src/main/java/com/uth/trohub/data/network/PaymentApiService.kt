@@ -27,7 +27,7 @@ interface PaymentApiService {
     suspend fun createVnPayUrl(
         @Path("propertyId") propertyId: String,
         @Path("invoiceId") invoiceId: String,
-        @Body request: OnlinePaymentRequest? = null
+        @Body request: OnlinePaymentRequest = OnlinePaymentRequest()
     ): Response<ApiResponse<OnlinePaymentResponse>>
 
     @GET("properties/{propertyId}/invoices/{invoiceId}/payments")

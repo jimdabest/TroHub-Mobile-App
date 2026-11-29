@@ -411,14 +411,20 @@ fun TenantPortalScreen(
             formatter = formatter,
             onDismiss = { viewModel.dismissInvoiceDetail() },
             onPayWithVnPay = { invId ->
-                viewModel.createVnPayPayment(invId) { url ->
-                    try {
-                        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
-                        context.startActivity(intent)
-                    } catch (e: Exception) {
-                        Toast.makeText(context, "Không mở được trình duyệt: ${e.localizedMessage}", Toast.LENGTH_SHORT).show()
+                viewModel.createVnPayPayment(
+                    invoiceId = invId,
+                    onError = { errorMsg ->
+                        Toast.makeText(context, errorMsg, Toast.LENGTH_LONG).show()
+                    },
+                    onUrlReady = { url ->
+                        try {
+                            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+                            context.startActivity(intent)
+                        } catch (e: Exception) {
+                            Toast.makeText(context, "Không mở được trình duyệt: ${e.localizedMessage}", Toast.LENGTH_SHORT).show()
+                        }
                     }
-                }
+                )
             }
         )
     }

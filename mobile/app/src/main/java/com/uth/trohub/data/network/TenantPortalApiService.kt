@@ -40,7 +40,7 @@ interface TenantPortalApiService {
     @POST("tenant-portal/invoices/{invoiceId}/vnpay/create-url")
     suspend fun createVnPayUrl(
         @Path("invoiceId") invoiceId: String,
-        @Body request: OnlinePaymentRequest? = null
+        @Body request: OnlinePaymentRequest = OnlinePaymentRequest()
     ): Response<ApiResponse<OnlinePaymentResponse>>
 
     @POST("tenant-portal/link")

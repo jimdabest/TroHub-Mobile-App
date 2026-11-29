@@ -194,22 +194,38 @@ class TenantPortalViewModel : ViewModel() {
     /**
      * Tạo đường dẫn thanh toán trực tuyến qua cổng VNPay Sandbox
      */
-    fun createVnPayPayment(invoiceId: String, onUrlReady: (String) -> Unit) {
+    fun createVnPayPayment(
+        invoiceId: String,
+        onError: ((String) -> Unit)? = null,
+        onUrlReady: (String) -> Unit
+    ) {
         viewModelScope.launch {
             try {
-                val res = RetrofitClient.tenantPortalApi.createVnPayUrl(invoiceId)
+                val res = RetrofitClient.tenantPortalApi.createVnPayUrl(invoiceId, com.uth.trohub.data.model.OnlinePaymentRequest())
                 if (res.isSuccessful && res.body()?.code == 1000) {
                     val url = res.body()?.result?.paymentUrl
                     if (!url.isNullOrBlank()) {
                         onUrlReady(url)
                     } else {
-                        _uiState.value = _uiState.value.copy(errorMessage = "Không tạo được link VNPay")
+                        val msg = "Không tạo được link thanh toán VNPay"
+                        _uiState.value = _uiState.value.copy(errorMessage = msg)
+                        onError?.invoke(msg)
                     }
                 } else {
-                    _uiState.value = _uiState.value.copy(errorMessage = "Lỗi VNPay: ${res.body()?.message ?: res.code()}")
+                    val errorBody = try { res.errorBody()?.string() } catch (_: Exception) { null }
+                    val msg = try {
+                        val parsed = com.google.gson.JsonParser.parseString(errorBody).asJsonObject
+                        parsed.get("message")?.asString ?: "Lỗi VNPay (${res.code()})"
+                    } catch (_: Exception) {
+                        res.body()?.message ?: "Lỗi máy chủ (${res.code()})"
+                    }
+                    _uiState.value = _uiState.value.copy(errorMessage = msg)
+                    onError?.invoke(msg)
                 }
             } catch (e: Exception) {
-                _uiState.value = _uiState.value.copy(errorMessage = "Lỗi kết nối VNPay: ${e.localizedMessage}")
+                val msg = "Lỗi kết nối VNPay: ${e.localizedMessage}"
+                _uiState.value = _uiState.value.copy(errorMessage = msg)
+                onError?.invoke(msg)
             }
         }
     }
