@@ -379,7 +379,7 @@ fun TenantPortalScreen(
                         TenantInvoiceCard(
                             invoice = invoice,
                             formatter = formatter,
-                            onClick = { viewModel.loadInvoiceDetail(invoice.id) }
+                            onClick = { viewModel.loadInvoiceDetail(invoice) }
                         )
                     }
                 }
@@ -569,22 +569,32 @@ private fun TenantInvoiceDetailDialog(
 
                 // Bảng kê từng mục
                 Text("Bảng kê chi tiết chi phí:", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = TextPrimary)
-                invoice.items.forEach { item ->
+                if (invoice.items.isNotEmpty()) {
+                    invoice.items.forEach { item ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Column(Modifier.weight(1f)) {
+                                Text(item.description, fontSize = 13.sp, color = TextPrimary, fontWeight = FontWeight.Medium)
+                                if (item.quantity != null && item.unitPrice != null) {
+                                    Text(
+                                        "${item.quantity} x ${formatter.format(item.unitPrice)}",
+                                        fontSize = 11.sp,
+                                        color = TextSecondary
+                                    )
+                                }
+                            }
+                            Text(formatter.format(item.amount), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
+                        }
+                    }
+                } else {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Column(Modifier.weight(1f)) {
-                            Text(item.description, fontSize = 13.sp, color = TextPrimary, fontWeight = FontWeight.Medium)
-                            if (item.quantity != null && item.unitPrice != null) {
-                                Text(
-                                    "${item.quantity} x ${formatter.format(item.unitPrice)}",
-                                    fontSize = 11.sp,
-                                    color = TextSecondary
-                                )
-                            }
-                        }
-                        Text(formatter.format(item.amount), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
+                        Text("Tiền phòng & Phí dịch vụ", fontSize = 13.sp, color = TextPrimary, fontWeight = FontWeight.Medium)
+                        Text(formatter.format(invoice.totalAmount), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
                     }
                 }
 

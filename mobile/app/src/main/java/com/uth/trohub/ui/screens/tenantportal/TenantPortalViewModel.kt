@@ -125,29 +125,64 @@ class TenantPortalViewModel : ViewModel() {
     }
 
     /**
-     * Tải chi tiết hóa đơn cụ thể (tiền phòng, số điện, số nước, phụ phí)
+     * Tải chi tiết hóa đơn: hiển thị ngay lập tức từ tóm tắt và cập nhật chi tiết bảng kê từ Backend
      */
-    fun loadInvoiceDetail(invoiceId: String) {
-        _uiState.value = _uiState.value.copy(isDetailLoading = true)
+    fun loadInvoiceDetail(invoice: InvoiceSummaryResponse) {
+        val initialDetail = InvoiceResponse(
+            id = invoice.id,
+            propertyId = invoice.propertyId,
+            roomId = invoice.roomId,
+            roomCode = invoice.roomCode,
+            period = invoice.period,
+            totalAmount = invoice.totalAmount,
+            paidAmount = invoice.paidAmount,
+            status = invoice.status,
+            dueDate = invoice.dueDate
+        )
+        _uiState.value = _uiState.value.copy(
+            selectedInvoiceDetail = initialDetail,
+            isDetailLoading = true
+        )
+
         viewModelScope.launch {
             try {
-                val res = RetrofitClient.tenantPortalApi.getInvoiceDetail(invoiceId)
+                val res = RetrofitClient.tenantPortalApi.getInvoiceDetail(invoice.id)
                 if (res.isSuccessful && res.body()?.code == 1000) {
-                    _uiState.value = _uiState.value.copy(
-                        selectedInvoiceDetail = res.body()?.result,
-                        isDetailLoading = false
-                    )
-                } else {
-                    _uiState.value = _uiState.value.copy(
-                        isDetailLoading = false,
-                        errorMessage = "Không thể tải chi tiết hóa đơn"
-                    )
+                    val fullDetail = res.body()?.result
+                    if (fullDetail != null) {
+                        _uiState.value = _uiState.value.copy(
+                            selectedInvoiceDetail = fullDetail,
+                            isDetailLoading = false
+                        )
+                    }
                 }
-            } catch (e: Exception) {
-                _uiState.value = _uiState.value.copy(
-                    isDetailLoading = false,
-                    errorMessage = "Lỗi: ${e.localizedMessage}"
-                )
+            } catch (_: Exception) {
+            } finally {
+                _uiState.value = _uiState.value.copy(isDetailLoading = false)
+            }
+        }
+    }
+
+    fun loadInvoiceDetail(invoiceId: String) {
+        val found = _uiState.value.invoices.find { it.id == invoiceId }
+        if (found != null) {
+            loadInvoiceDetail(found)
+        } else {
+            val initial = InvoiceResponse(id = invoiceId)
+            _uiState.value = _uiState.value.copy(selectedInvoiceDetail = initial, isDetailLoading = true)
+            viewModelScope.launch {
+                try {
+                    val res = RetrofitClient.tenantPortalApi.getInvoiceDetail(invoiceId)
+                    if (res.isSuccessful && res.body()?.code == 1000) {
+                        _uiState.value = _uiState.value.copy(
+                            selectedInvoiceDetail = res.body()?.result,
+                            isDetailLoading = false
+                        )
+                    }
+                } catch (_: Exception) {
+                } finally {
+                    _uiState.value = _uiState.value.copy(isDetailLoading = false)
+                }
             }
         }
     }
