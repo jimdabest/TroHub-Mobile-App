@@ -4,6 +4,7 @@ import type {
   AuthenticationResponse,
   ContractCreationRequest,
   ContractResponse,
+  ContractTerminationResponse,
   ContractStatus,
   IntrospectRequest,
   IntrospectResponse,
@@ -12,6 +13,7 @@ import type {
   MemberResponse,
   PropertyRequest,
   PropertyResponse,
+  PageResponse,
   RefreshRequest,
   RoomRequest,
   RoomResponse,
@@ -80,8 +82,19 @@ export const roomsApi = {
 }
 
 export const tenantsApi = {
-  list: (propertyId: string) =>
-    request<TenantResponse[]>(httpClient.get(`/properties/${propertyId}/tenants`)),
+  list: (propertyId: string, page = 0, size = 20) =>
+    request<PageResponse<TenantResponse>>(
+      httpClient.get(`/properties/${propertyId}/tenants`, { params: { page, size } }),
+    ),
+  listAll: async (propertyId: string, size = 100) => {
+    const firstPage = await tenantsApi.list(propertyId, 0, size)
+    const tenants = [...firstPage.items]
+    for (let page = 1; page < firstPage.totalPages; page += 1) {
+      const nextPage = await tenantsApi.list(propertyId, page, size)
+      tenants.push(...nextPage.items)
+    }
+    return tenants
+  },
   get: (propertyId: string, tenantId: string) =>
     request<TenantResponse>(httpClient.get(`/properties/${propertyId}/tenants/${tenantId}`)),
   create: (propertyId: string, body: TenantRequest) =>
@@ -93,14 +106,18 @@ export const tenantsApi = {
 }
 
 export const contractsApi = {
-  list: (propertyId: string, status?: ContractStatus) =>
-    request<ContractResponse[]>(httpClient.get(`/properties/${propertyId}/contracts`, { params: { status } })),
+  list: (propertyId: string, status?: ContractStatus, page = 0, size = 20) =>
+    request<PageResponse<ContractResponse>>(
+      httpClient.get(`/properties/${propertyId}/contracts`, { params: { status, page, size } }),
+    ),
   get: (propertyId: string, contractId: string) =>
     request<ContractResponse>(httpClient.get(`/properties/${propertyId}/contracts/${contractId}`)),
   create: (propertyId: string, body: ContractCreationRequest) =>
     request<ContractResponse>(httpClient.post(`/properties/${propertyId}/contracts`, body)),
   terminate: (propertyId: string, contractId: string) =>
-    request<ContractResponse>(httpClient.post(`/properties/${propertyId}/contracts/${contractId}/terminate`)),
+    request<ContractTerminationResponse>(
+      httpClient.post(`/properties/${propertyId}/contracts/${contractId}/terminate`),
+    ),
 }
 
 export const servicePricesApi = {

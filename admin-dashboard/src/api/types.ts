@@ -4,6 +4,15 @@ export type ApiResponse<T> = {
   result?: T
 }
 
+export type PageResponse<T> = {
+  items: T[]
+  page: number
+  size: number
+  totalItems: number
+  totalPages: number
+  hasNext: boolean
+}
+
 export type Role = 'ADMIN' | 'USER'
 export type PropertyRole = 'OWNER' | 'MANAGER'
 export type RoomStatus = 'AVAILABLE' | 'OCCUPIED' | 'MAINTENANCE'
@@ -128,6 +137,7 @@ export type TenantResponse = {
   phone?: string
   idNumber?: string
   note?: string
+  linked: boolean
   createdAt: string
   updatedAt: string
 }
@@ -139,6 +149,7 @@ export type ContractCreationRequest = {
   endDate?: string
   monthlyRent?: number
   deposit?: number
+  occupants?: number
   note?: string
 }
 
@@ -153,10 +164,24 @@ export type ContractResponse = {
   endDate?: string
   monthlyRent: number
   deposit: number
+  occupants: number
+  depositSettled: boolean
+  depositRefunded?: number
+  depositDeducted?: number
+  depositNote?: string
   status: ContractStatus
+  expired: boolean
+  daysUntilEnd?: number
   note?: string
   createdAt: string
   updatedAt: string
+}
+
+export type ContractTerminationResponse = {
+  contract: ContractResponse
+  outstandingInvoiceCount: number
+  outstandingAmount: number
+  finalInvoicePending: boolean
 }
 
 export type ServicePriceRequest = {
@@ -186,6 +211,7 @@ export type HttpErrorKind =
   | 'not-found'
   | 'server'
   | 'network'
+  | 'rate-limited'
   | 'unknown'
 
 export class ApiClientError extends Error {
