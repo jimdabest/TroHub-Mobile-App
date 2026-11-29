@@ -36,11 +36,12 @@ function addBearerToken(config: InternalAxiosRequestConfig) {
   return config
 }
 
-function classifyStatus(status?: number): HttpErrorKind {
+function classifyStatus(status?: number, code?: number): HttpErrorKind {
   if (status === 400) return 'validation'
   if (status === 401) return 'unauthenticated'
   if (status === 403) return 'forbidden'
   if (status === 404) return 'not-found'
+  if (status === 429 || code === 1005) return 'rate-limited'
   if (status !== undefined && status >= 500) return 'server'
   return 'unknown'
 }
@@ -61,7 +62,7 @@ function normalizeError(error: AxiosError<ApiResponse<unknown>>) {
   if (status === 401) unauthorizedHandler?.()
   return new ApiClientError(
     messageFromResponse(data, 'Yêu cầu API không thành công.'),
-    classifyStatus(status),
+    classifyStatus(status, data?.code),
     status,
     data?.code,
   )

@@ -1,6 +1,6 @@
 import { Navigate, Outlet, Route, Routes, Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
-import { ApiClientError, contractsApi, roomsApi, servicePricesApi, tenantsApi, propertiesApi, type ContractCreationRequest, type ContractResponse, type ContractStatus, type MemberRequest, type MemberResponse, type PropertyResponse, type RoomRequest, type RoomResponse, type RoomStatus, type ServicePriceRequest, type ServicePriceResponse, type ServiceType, type TenantRequest, type TenantResponse } from './api'
+import { ApiClientError, contractsApi, roomsApi, servicePricesApi, tenantsApi, propertiesApi, type ContractCreationRequest, type ContractResponse, type ContractStatus, type MemberRequest, type MemberResponse, type PageResponse, type PropertyResponse, type RoomRequest, type RoomResponse, type RoomStatus, type ServicePriceRequest, type ServicePriceResponse, type ServiceType, type TenantRequest, type TenantResponse } from './api'
 import { useSession } from './auth/useSession'
 import { ProtectedRoute } from './auth/ProtectedRoute'
 import { PropertyProvider } from './property/PropertyContext'
@@ -202,8 +202,8 @@ function OverviewPage() {
     const results = await Promise.allSettled([
       propertiesApi.get(propertyId),
       roomsApi.list(propertyId),
-      tenantsApi.list(propertyId),
-      contractsApi.list(propertyId, 'ACTIVE'),
+      tenantsApi.list(propertyId, 0, 1),
+      contractsApi.list(propertyId, 'ACTIVE', 0, 1),
       servicePricesApi.list(propertyId),
     ])
     const [property, rooms, tenants, contracts, services] = results
@@ -211,8 +211,8 @@ function OverviewPage() {
     setData({
       property: property.status === 'fulfilled' ? property.value : findById(propertyId),
       rooms: rooms.status === 'fulfilled' ? rooms.value : null,
-      tenants: tenants.status === 'fulfilled' ? tenants.value : null,
-      contracts: contracts.status === 'fulfilled' ? contracts.value : null,
+      tenantTotal: tenants.status === 'fulfilled' ? tenants.value.totalItems : null,
+      activeContractTotal: contracts.status === 'fulfilled' ? contracts.value.totalItems : null,
       services: services.status === 'fulfilled' ? services.value : null,
     })
     setLoadError(failures[0] ? normalizeOverviewError(failures[0].reason) : null)
@@ -232,8 +232,8 @@ function OverviewPage() {
       {loadError && <OverviewError error={loadError} onRetry={() => void loadOverview()} />}
       <div className="overview-grid">
         <StateMetric label="Tổng số phòng" value={data?.rooms?.length} source="GET /rooms" />
-        <StateMetric label="Khách thuê" value={data?.tenants?.length} source="GET /tenants" />
-        <StateMetric label="Hợp đồng ACTIVE" value={data?.contracts?.length} source="GET /contracts?status=ACTIVE" />
+        <StateMetric label="Khách thuê" value={data?.tenantTotal ?? undefined} source="GET /tenants" />
+        <StateMetric label="Hợp đồng ACTIVE" value={data?.activeContractTotal ?? undefined} source="GET /contracts?status=ACTIVE" />
         <StateMetric label="Dịch vụ đang hoạt động" value={data?.services?.filter((service) => service.active).length} source="GET /service-prices" />
       </div>
       <section className="overview-section">
@@ -251,8 +251,8 @@ function OverviewPage() {
 type OverviewData = {
   property?: PropertyResponse
   rooms: RoomResponse[] | null
-  tenants: TenantResponse[] | null
-  contracts: ContractResponse[] | null
+  tenantTotal: number | null
+  activeContractTotal: number | null
   services: ServicePriceResponse[] | null
 }
 
@@ -270,6 +270,41 @@ function StatusMetric({ label, value }: { label: string; value: number | undefin
 
 function PageLoading({ label }: { label: string }) {
   return <div className="page-loading" role="status">{label}</div>
+}
+
+function PageNavigation({
+  page,
+  pageSize,
+  totalItems,
+  totalPages,
+  hasNext,
+  onPageChange,
+  onPageSizeChange,
+}: {
+  page: number
+  pageSize: number
+  totalItems: number
+  totalPages: number
+  hasNext: boolean
+  onPageChange: (page: number) => void
+  onPageSizeChange: (size: number) => void
+}) {
+  const firstItem = page * pageSize + 1
+  const lastItem = Math.min((page + 1) * pageSize, totalItems)
+  return (
+    <nav aria-label="Phân trang" className="page-navigation">
+      <span className="page-navigation__summary">Hiển thị {firstItem}–{lastItem} / {totalItems}</span>
+      <label className="page-navigation__size">
+        Mỗi trang
+        <select onChange={(event) => onPageSizeChange(Number(event.target.value))} value={pageSize}>
+          {[10, 20, 50, 100].map((size) => <option key={size} value={size}>{size}</option>)}
+        </select>
+      </label>
+      <button className="button" disabled={page === 0} onClick={() => onPageChange(page - 1)} type="button">Trước</button>
+      <span className="page-navigation__index">Trang {page + 1} / {Math.max(totalPages, 1)}</span>
+      <button className="button" disabled={!hasNext} onClick={() => onPageChange(page + 1)} type="button">Tiếp</button>
+    </nav>
+  )
 }
 
 function OverviewError({ error, onRetry }: { error: ApiClientError; onRetry: () => void }) {
@@ -439,7 +474,9 @@ function formatCurrency(value: number) {
 
 function TenantPage() {
   const { propertyId = '' } = useParams()
-  const [tenants, setTenants] = useState<TenantResponse[]>([])
+  const [tenantPage, setTenantPage] = useState<PageResponse<TenantResponse> | null>(null)
+  const [page, setPage] = useState(0)
+  const [pageSize, setPageSize] = useState(20)
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<ApiClientError | null>(null)
   const [search, setSearch] = useState('')
@@ -448,9 +485,21 @@ function TenantPage() {
   const [message, setMessage] = useState<string | null>(null)
   const loadTenants = useCallback(async () => {
     setIsLoading(true); setError(null)
-    try { setTenants(await tenantsApi.list(propertyId)) } catch (reason) { setError(reason instanceof ApiClientError ? reason : new ApiClientError('Không thể tải danh sách khách thuê.', 'unknown')) } finally { setIsLoading(false) }
-  }, [propertyId])
+    try {
+      const result = await tenantsApi.list(propertyId, page, pageSize)
+      if (page > 0 && page >= result.totalPages) {
+        setPage(Math.max(result.totalPages - 1, 0))
+        return
+      }
+      setTenantPage(result)
+    } catch (reason) {
+      setError(reason instanceof ApiClientError ? reason : new ApiClientError('Không thể tải danh sách khách thuê.', 'unknown'))
+    } finally {
+      setIsLoading(false)
+    }
+  }, [page, pageSize, propertyId])
   useEffect(() => { void loadTenants() }, [loadTenants])
+  const tenants = tenantPage?.items ?? []
   const filtered = tenants.filter((tenant) => {
     const query = search.trim().toLowerCase()
     return !query || [tenant.fullName, tenant.phone, tenant.note].some((value) => value?.toLowerCase().includes(query))
@@ -463,11 +512,22 @@ function TenantPage() {
     <>
       <PageIntro eyebrow="Quản lý" title="Khách thuê" description="Quản lý thông tin khách thuê trong nhà trọ đang chọn." />
       {message && <div className="form-message form-message--info" role="status"><span>{message}</span><button onClick={() => setMessage(null)} type="button">Đóng</button></div>}
-      <div className="resource-toolbar"><input aria-label="Tìm khách thuê" className="toolbar-input" onChange={(event) => setSearch(event.target.value)} placeholder="Tìm theo họ tên, số điện thoại..." value={search} /><button className="button button--primary" onClick={() => setFormTenant(null)} type="button">Thêm khách thuê</button></div>
+      <div className="resource-toolbar"><input aria-label="Tìm khách thuê trong trang hiện tại" className="toolbar-input" onChange={(event) => setSearch(event.target.value)} placeholder="Tìm trong trang đang hiển thị..." value={search} /><button className="button button--primary" onClick={() => setFormTenant(null)} type="button">Thêm khách thuê</button></div>
       {isLoading ? <PageLoading label="Đang tải danh sách khách thuê..." /> : error ? (
         <section className="state-card"><div className="state-icon"><Icon name="people" size={24} /></div><h2>Không thể tải danh sách khách thuê</h2><p>{error.kind === 'network' ? 'Kiểm tra kết nối đến máy chủ API.' : error.message}</p><button className="button button--primary" onClick={() => void loadTenants()} type="button">Thử lại</button></section>
       ) : filtered.length === 0 ? <EmptyState title={search ? 'Không tìm thấy khách thuê phù hợp' : 'Chưa có khách thuê'} description={search ? 'Thử thay đổi từ khóa tìm kiếm.' : 'Tạo khách thuê đầu tiên cho nhà trọ này.'} /> : (
         <section className="room-table-card"><div className="room-table-wrap"><table className="room-table"><thead><tr><th>Họ tên</th><th>Số điện thoại</th><th>Số định danh</th><th>Ghi chú</th><th><span className="sr-only">Thao tác</span></th></tr></thead><tbody>{filtered.map((tenant) => <tr key={tenant.id}><td><button className="link-button" onClick={() => setDetailTenant(tenant)} type="button">{tenant.fullName}</button></td><td>{tenant.phone || '—'}</td><td>{maskIdNumber(tenant.idNumber)}</td><td>{tenant.note || '—'}</td><td><div className="table-actions"><button className="text-button" onClick={() => setFormTenant(tenant)} type="button">Sửa</button><button className="danger-button" onClick={() => void removeTenant(tenant)} type="button">Xóa</button></div></td></tr>)}</tbody></table></div></section>
+      )}
+      {!isLoading && !error && tenantPage && tenantPage.totalItems > 0 && (
+        <PageNavigation
+          page={tenantPage.page}
+          pageSize={tenantPage.size}
+          totalItems={tenantPage.totalItems}
+          totalPages={tenantPage.totalPages}
+          hasNext={tenantPage.hasNext}
+          onPageChange={setPage}
+          onPageSizeChange={(size) => { setPage(0); setPageSize(size) }}
+        />
       )}
       {formTenant !== undefined && <TenantForm propertyId={propertyId} tenant={formTenant} onClose={() => setFormTenant(undefined)} onSaved={async (saved) => { setFormTenant(undefined); setMessage(saved); await loadTenants() }} />}
       {detailTenant && <TenantDetail propertyId={propertyId} tenant={detailTenant} onClose={() => setDetailTenant(null)} />}
@@ -509,18 +569,49 @@ function maskIdNumber(value?: string) {
 
 function ContractsPage() {
   const { propertyId = '' } = useParams()
-  const [contracts, setContracts] = useState<ContractResponse[]>([]); const [status, setStatus] = useState<ContractStatus | ''>('')
+  const { findById } = useProperties()
+  const property = findById(propertyId)
+  const canTerminate = property?.myRole === 'OWNER'
+  const [contractPage, setContractPage] = useState<PageResponse<ContractResponse> | null>(null)
+  const [page, setPage] = useState(0); const [pageSize, setPageSize] = useState(20)
+  const [status, setStatus] = useState<ContractStatus | ''>('')
   const [rooms, setRooms] = useState<RoomResponse[]>([]); const [tenants, setTenants] = useState<TenantResponse[]>([])
   const [isLoading, setIsLoading] = useState(true); const [error, setError] = useState<ApiClientError | null>(null); const [message, setMessage] = useState<string | null>(null); const [formOpen, setFormOpen] = useState(false)
-  const loadContracts = useCallback(async () => { setIsLoading(true); setError(null); try { setContracts(await contractsApi.list(propertyId, status || undefined)) } catch (reason) { setError(reason instanceof ApiClientError ? reason : new ApiClientError('Không thể tải danh sách hợp đồng.', 'unknown')) } finally { setIsLoading(false) } }, [propertyId, status])
+  const loadContracts = useCallback(async () => {
+    setIsLoading(true); setError(null)
+    try {
+      const result = await contractsApi.list(propertyId, status || undefined, page, pageSize)
+      if (page > 0 && page >= result.totalPages) {
+        setPage(Math.max(result.totalPages - 1, 0))
+        return
+      }
+      setContractPage(result)
+    } catch (reason) {
+      setError(reason instanceof ApiClientError ? reason : new ApiClientError('Không thể tải danh sách hợp đồng.', 'unknown'))
+    } finally {
+      setIsLoading(false)
+    }
+  }, [page, pageSize, propertyId, status])
   useEffect(() => { void loadContracts() }, [loadContracts])
-  const openForm = async () => { try { const [availableRooms, propertyTenants] = await Promise.all([roomsApi.list(propertyId, 'AVAILABLE'), tenantsApi.list(propertyId)]); setRooms(availableRooms); setTenants(propertyTenants); setFormOpen(true) } catch (reason) { setMessage(getContractActionError(reason, 'Không thể tải dữ liệu để tạo hợp đồng.')) } }
+  const contracts = contractPage?.items ?? []
+  const openForm = async () => { try { const [availableRooms, propertyTenants] = await Promise.all([roomsApi.list(propertyId, 'AVAILABLE'), tenantsApi.listAll(propertyId)]); setRooms(availableRooms); setTenants(propertyTenants); setFormOpen(true) } catch (reason) { setMessage(getContractActionError(reason, 'Không thể tải dữ liệu để tạo hợp đồng.')) } }
   const terminate = async (contract: ContractResponse) => { if (!window.confirm(`Bạn có chắc muốn kết thúc hợp đồng của ${contract.tenantName}?`)) return; try { await contractsApi.terminate(propertyId, contract.id); setMessage('Đã kết thúc hợp đồng và cập nhật trạng thái phòng.'); await loadContracts() } catch (reason) { setMessage(getContractActionError(reason, 'Không thể kết thúc hợp đồng.')) } }
   return <>
     <PageIntro eyebrow="Quản lý" title="Hợp đồng" description="Theo dõi hợp đồng thuê và trạng thái hiệu lực của nhà trọ." />
     {message && <div className="form-message form-message--info" role="status"><span>{message}</span><button onClick={() => setMessage(null)} type="button">Đóng</button></div>}
-    <div className="resource-toolbar"><select aria-label="Lọc trạng thái hợp đồng" className="toolbar-select" onChange={(event) => setStatus(event.target.value as ContractStatus | '')} value={status}><option value="">Tất cả trạng thái</option><option value="ACTIVE">Đang hiệu lực</option><option value="ENDED">Đã kết thúc</option></select><button className="button button--primary" onClick={() => void openForm()} type="button">Tạo hợp đồng</button></div>
-    {isLoading ? <PageLoading label="Đang tải danh sách hợp đồng..." /> : error ? <section className="state-card"><div className="state-icon"><Icon name="file" size={24} /></div><h2>Không thể tải danh sách hợp đồng</h2><p>{error.kind === 'network' ? 'Kiểm tra kết nối đến máy chủ API.' : error.message}</p><button className="button button--primary" onClick={() => void loadContracts()} type="button">Thử lại</button></section> : contracts.length === 0 ? <EmptyState title="Chưa có hợp đồng" description="Không có hợp đồng phù hợp với bộ lọc hiện tại." /> : <section className="room-table-card"><div className="room-table-wrap"><table className="room-table"><thead><tr><th>Phòng</th><th>Khách thuê</th><th>Thời hạn</th><th>Tiền thuê</th><th>Tiền cọc</th><th>Trạng thái</th><th><span className="sr-only">Thao tác</span></th></tr></thead><tbody>{contracts.map((contract) => <tr key={contract.id}><td>{contract.roomCode}</td><td>{contract.tenantName}</td><td>{contract.startDate} – {contract.endDate || 'Không thời hạn'}</td><td>{formatCurrency(contract.monthlyRent)}</td><td>{formatCurrency(contract.deposit)}</td><td><span className={`status-pill status-pill--${contract.status.toLowerCase()}`}>{contract.status === 'ACTIVE' ? 'Đang hiệu lực' : 'Đã kết thúc'}</span></td><td>{contract.status === 'ACTIVE' && <button className="danger-button" onClick={() => void terminate(contract)} type="button">Kết thúc</button>}</td></tr>)}</tbody></table></div></section>}
+    <div className="resource-toolbar"><select aria-label="Lọc trạng thái hợp đồng" className="toolbar-select" onChange={(event) => { setStatus(event.target.value as ContractStatus | ''); setPage(0) }} value={status}><option value="">Tất cả trạng thái</option><option value="ACTIVE">Đang hiệu lực</option><option value="ENDED">Đã kết thúc</option></select><button className="button button--primary" onClick={() => void openForm()} type="button">Tạo hợp đồng</button></div>
+    {isLoading ? <PageLoading label="Đang tải danh sách hợp đồng..." /> : error ? <section className="state-card"><div className="state-icon"><Icon name="file" size={24} /></div><h2>Không thể tải danh sách hợp đồng</h2><p>{error.kind === 'network' ? 'Kiểm tra kết nối đến máy chủ API.' : error.message}</p><button className="button button--primary" onClick={() => void loadContracts()} type="button">Thử lại</button></section> : contracts.length === 0 ? <EmptyState title="Chưa có hợp đồng" description="Không có hợp đồng phù hợp với bộ lọc hiện tại." /> : <section className="room-table-card"><div className="room-table-wrap"><table className="room-table"><thead><tr><th>Phòng</th><th>Khách thuê</th><th>Thời hạn</th><th>Tiền thuê</th><th>Tiền cọc</th><th>Trạng thái</th>{canTerminate && <th><span className="sr-only">Thao tác</span></th>}</tr></thead><tbody>{contracts.map((contract) => <tr key={contract.id}><td>{contract.roomCode}</td><td>{contract.tenantName}</td><td>{contract.startDate} – {contract.endDate || 'Không thời hạn'}</td><td>{formatCurrency(contract.monthlyRent)}</td><td>{formatCurrency(contract.deposit)}</td><td><span className={`status-pill status-pill--${contract.status.toLowerCase()}`}>{contract.status === 'ACTIVE' ? 'Đang hiệu lực' : 'Đã kết thúc'}</span></td>{canTerminate && <td>{contract.status === 'ACTIVE' && <button className="danger-button" onClick={() => void terminate(contract)} type="button">Kết thúc</button>}</td>}</tr>)}</tbody></table></div></section>}
+    {!isLoading && !error && contractPage && contractPage.totalItems > 0 && (
+      <PageNavigation
+        page={contractPage.page}
+        pageSize={contractPage.size}
+        totalItems={contractPage.totalItems}
+        totalPages={contractPage.totalPages}
+        hasNext={contractPage.hasNext}
+        onPageChange={setPage}
+        onPageSizeChange={(size) => { setPage(0); setPageSize(size) }}
+      />
+    )}
     {formOpen && <ContractForm propertyId={propertyId} rooms={rooms} tenants={tenants} onClose={() => setFormOpen(false)} onSaved={async () => { setFormOpen(false); setMessage('Đã tạo hợp đồng và cập nhật trạng thái phòng.'); await loadContracts() }} />}
   </>
 }
@@ -536,7 +627,7 @@ function ContractForm({ propertyId, rooms, tenants, onClose, onSaved }: { proper
 function getContractActionError(reason: unknown, fallback: string) {
   if (!(reason instanceof ApiClientError)) return fallback
   if (reason.kind === 'validation') return 'Dữ liệu hợp đồng không hợp lệ. Kiểm tra phòng, khách thuê và số tiền.'
-  if (reason.kind === 'forbidden') return 'Bạn không có quyền thực hiện thao tác này.'
+  if (reason.kind === 'forbidden') return 'Chỉ OWNER mới được phép kết thúc hợp đồng. Backend vẫn kiểm tra quyền cho mỗi yêu cầu.'
   if (reason.kind === 'not-found') return 'Không tìm thấy phòng, khách thuê hoặc hợp đồng.'
   if (reason.message.includes('ROOM_NOT_AVAILABLE')) return 'Phòng không còn AVAILABLE. Hãy tải lại và chọn phòng khác.'
   if (reason.message.includes('CONTRACT_DATE_INVALID')) return 'Ngày kết thúc phải sau ngày bắt đầu.'
@@ -665,6 +756,7 @@ function LoginPage() {
 
   const errorMessage = validationError
     || (error?.kind === 'unauthenticated' ? 'Tên đăng nhập hoặc mật khẩu không đúng.' : '')
+    || (error?.kind === 'rate-limited' || error?.code === 1005 ? 'Bạn đã đăng nhập sai quá nhiều lần. Vui lòng chờ 15 phút rồi thử lại.' : '')
     || (error?.kind === 'network' ? 'Không thể kết nối đến máy chủ. Vui lòng thử lại.' : '')
     || (error?.kind === 'server' ? 'Máy chủ đang gặp sự cố. Vui lòng thử lại sau.' : '')
     || (error ? 'Không thể đăng nhập. Vui lòng kiểm tra lại thông tin.' : '')
