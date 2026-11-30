@@ -9,7 +9,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.Fingerprint
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Visibility
@@ -186,43 +185,6 @@ fun LoginScreen(
             Text("G ", fontWeight = FontWeight.Black, fontSize = 17.sp, color = androidx.compose.ui.graphics.Color(0xFF4285F4))
             Spacer(Modifier.width(4.dp))
             Text("Đăng nhập bằng tài khoản Google", color = TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Medium)
-        }
-
-        Spacer(modifier = Modifier.height(10.dp))
-
-        // Nút Đăng nhập bằng Sinh trắc học (Vân tay / Khuôn mặt)
-        OutlinedButton(
-            onClick = {
-                com.uth.trohub.util.BiometricAuthHelper.authenticate(
-                    context = context,
-                    title = "Đăng nhập Trọ Hub",
-                    subtitle = "Quét vân tay hoặc khuôn mặt để vào nhanh",
-                    onSuccess = {
-                        val token = com.uth.trohub.data.local.TokenManager.getToken()
-                        if (!token.isNullOrBlank()) {
-                            onLoginSuccess(token)
-                        } else {
-                            viewModel.login("nguyendevmobile", "nguyen123")
-                        }
-                    },
-                    onError = { _, err ->
-                        android.widget.Toast.makeText(context, err, android.widget.Toast.LENGTH_SHORT).show()
-                    }
-                )
-            },
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(48.dp),
-            shape = RoundedCornerShape(24.dp)
-        ) {
-            Icon(
-                imageVector = Icons.Default.Fingerprint,
-                contentDescription = "Vân tay",
-                modifier = Modifier.size(20.dp),
-                tint = PrimaryGreen
-            )
-            Spacer(Modifier.width(8.dp))
-            Text("Đăng nhập bằng vân tay / khuôn mặt", color = PrimaryGreen, fontSize = 13.sp, fontWeight = FontWeight.Medium)
         }
 
         Spacer(modifier = Modifier.height(16.dp))

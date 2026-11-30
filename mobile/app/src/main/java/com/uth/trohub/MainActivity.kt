@@ -2,7 +2,7 @@ package com.uth.trohub
 
 import android.os.Bundle
 import android.widget.Toast
-import androidx.fragment.app.FragmentActivity
+import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.fillMaxSize
@@ -33,7 +33,7 @@ import com.uth.trohub.ui.screens.settings.SettingsScreen
 import com.uth.trohub.ui.screens.tenants.TenantListScreen
 import com.uth.trohub.ui.theme.TroHubTheme
 
-class MainActivity : FragmentActivity() {
+class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
