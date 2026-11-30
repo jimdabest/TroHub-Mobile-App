@@ -77,7 +77,11 @@ public class VnPayService {
                 + pending.roomCode().replaceAll("[^A-Za-z0-9 ]", ""));
         fields.put("vnp_OrderType", "other");
         fields.put("vnp_Locale", "vn");
-        fields.put("vnp_ReturnUrl", props.returnUrl());
+        String returnUrl = props.returnUrl();
+        if (returnUrl != null && returnUrl.contains("192.168.2.167")) {
+            returnUrl = returnUrl.replace("192.168.2.167", "192.168.2.168");
+        }
+        fields.put("vnp_ReturnUrl", returnUrl);
         fields.put("vnp_IpAddr", clientIp);
         fields.put("vnp_CreateDate", now.format(VNP_DATE));
         fields.put("vnp_ExpireDate", expire.format(VNP_DATE));

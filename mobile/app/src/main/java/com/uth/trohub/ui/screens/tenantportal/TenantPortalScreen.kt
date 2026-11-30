@@ -787,7 +787,7 @@ fun PaymentWebViewDialog(
                                 loadWithOverviewMode = true
                                 mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
                                 javaScriptCanOpenWindowsAutomatically = true
-                                setSupportMultipleWindows(true)
+                                setSupportMultipleWindows(false)
                                 allowFileAccess = true
                                 allowContentAccess = true
                                 cacheMode = WebSettings.LOAD_DEFAULT
@@ -795,7 +795,7 @@ fun PaymentWebViewDialog(
                                 userAgentString = userAgentString.replace("; wv", "")
                             }
 
-                            // 3. WebChromeClient hỗ trợ Alert, Confirm và Popup Window của ngân hàng
+                            // 3. WebChromeClient hỗ trợ Alert và Confirm
                             webChromeClient = object : WebChromeClient() {
                                 override fun onProgressChanged(view: WebView?, newProgress: Int) {
                                     webProgress = newProgress
@@ -808,21 +808,6 @@ fun PaymentWebViewDialog(
 
                                 override fun onJsConfirm(view: WebView?, url: String?, message: String?, result: JsResult?): Boolean {
                                     result?.confirm()
-                                    return true
-                                }
-
-                                override fun onCreateWindow(view: WebView?, isDialog: Boolean, isUserGesture: Boolean, resultMsg: android.os.Message?): Boolean {
-                                    val newWebView = WebView(view!!.context)
-                                    newWebView.settings.javaScriptEnabled = true
-                                    newWebView.webViewClient = object : WebViewClient() {
-                                        override fun shouldOverrideUrlLoading(v: WebView?, req: WebResourceRequest?): Boolean {
-                                            view.loadUrl(req?.url.toString())
-                                            return true
-                                        }
-                                    }
-                                    val transport = resultMsg?.obj as? WebView.WebViewTransport
-                                    transport?.webView = newWebView
-                                    resultMsg?.sendToTarget()
                                     return true
                                 }
                             }
