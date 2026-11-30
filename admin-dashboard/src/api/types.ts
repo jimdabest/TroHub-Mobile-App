@@ -204,6 +204,119 @@ export type ServicePriceResponse = {
   updatedAt: string
 }
 
+export type AdminOverviewResponse = {
+  totalUsers: number
+  totalOwners: number
+  lockedUsers: number
+  totalTenants: number
+  totalProperties: number
+  totalRooms: number
+  activeRooms: number
+  totalContracts: number
+  activeContracts: number
+  totalInvoices: number
+  recordedRevenue: number
+  openModerationFlags: number
+}
+
+export type AdminUserResponse = {
+  id: string
+  username: string
+  fullName: string
+  phone?: string
+  email?: string
+  role: Role
+  enabled: boolean
+  createdAt: string
+  updatedAt: string
+}
+
+export type AdminOwnerResponse = {
+  id: string
+  username: string
+  fullName: string
+  phone?: string
+  email?: string
+  enabled: boolean
+  propertyCount: number
+  roomCount: number
+  createdAt: string
+}
+
+export type AdminPropertyResponse = {
+  id: string
+  name: string
+  address?: string
+  description?: string
+  ownerUsername?: string
+  ownerFullName?: string
+  roomCount: number
+  createdAt: string
+  updatedAt: string
+}
+
+export type AdminRoomResponse = {
+  id: string
+  propertyId: string
+  propertyName: string
+  code: string
+  block?: string
+  floor?: number
+  areaM2?: number
+  price: number
+  status: RoomStatus
+  description?: string
+  createdAt: string
+  updatedAt: string
+}
+
+export type InvoiceResponse = {
+  id: string
+  propertyId: string
+  roomId: string
+  roomCode: string
+  contractId?: string
+  period: string
+  issueDate: string
+  dueDate?: string
+  totalAmount: number
+  paidAmount: number
+  remainingAmount: number
+  status: 'DRAFT' | 'ISSUED' | 'PARTIALLY_PAID' | 'PAID' | 'CANCELLED'
+  overdue: boolean
+  daysOverdue: number
+  note?: string
+  createdAt: string
+  updatedAt: string
+}
+
+export type AdminAuditLogResponse = {
+  id: string
+  actorId?: string
+  actorUsername?: string
+  action: string
+  targetType: string
+  targetId?: string
+  reason?: string
+  beforeData?: string
+  afterData?: string
+  createdAt: string
+}
+
+export type ModerationFlagResponse = {
+  id: string
+  userId?: string
+  targetType: string
+  targetId?: string
+  severity: string
+  reason: string
+  status: string
+  resolvedById?: string
+  resolvedAt?: string
+  createdAt: string
+  updatedAt: string
+}
+
 export type HttpErrorKind =
   | 'validation'
   | 'unauthenticated'

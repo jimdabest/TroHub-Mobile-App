@@ -11,10 +11,19 @@ import type {
   LogoutRequest,
   MemberRequest,
   MemberResponse,
+  AdminOverviewResponse,
+  AdminUserResponse,
+  AdminOwnerResponse,
+  AdminPropertyResponse,
+  AdminRoomResponse,
+  InvoiceResponse,
+  AdminAuditLogResponse,
+  ModerationFlagResponse,
   PropertyRequest,
   PropertyResponse,
   PageResponse,
   RefreshRequest,
+  Role,
   RoomRequest,
   RoomResponse,
   RoomStatus,
@@ -129,4 +138,28 @@ export const servicePricesApi = {
     request<ServicePriceResponse>(httpClient.put(`/properties/${propertyId}/service-prices/${serviceId}`, body)),
   remove: (propertyId: string, serviceId: string) =>
     requestVoid(httpClient.delete(`/properties/${propertyId}/service-prices/${serviceId}`)),
+}
+
+export const adminApi = {
+  overview: () => request<AdminOverviewResponse>(httpClient.get('/admin/overview')),
+  users: (params: { search?: string; role?: Role; enabled?: boolean; page?: number; size?: number }) =>
+    request<PageResponse<AdminUserResponse>>(httpClient.get('/admin/users', { params })),
+  setUserEnabled: (userId: string, enabled: boolean) =>
+    request<AdminUserResponse>(httpClient.patch(`/admin/users/${userId}/enabled`, { enabled })),
+  deleteUser: (userId: string) =>
+    requestVoid(httpClient.delete(`/admin/users/${userId}`)),
+  owners: (params: { search?: string; page?: number; size?: number }) =>
+    request<PageResponse<AdminOwnerResponse>>(httpClient.get('/admin/owners', { params })),
+  properties: (params: { search?: string; page?: number; size?: number }) =>
+    request<PageResponse<AdminPropertyResponse>>(httpClient.get('/admin/properties', { params })),
+  rooms: (params: { search?: string; status?: RoomStatus; page?: number; size?: number }) =>
+    request<PageResponse<AdminRoomResponse>>(httpClient.get('/admin/rooms', { params })),
+  invoices: (params: { search?: string; status?: InvoiceResponse['status']; page?: number; size?: number }) =>
+    request<PageResponse<InvoiceResponse>>(httpClient.get('/admin/invoices', { params })),
+  moderation: (params: { page?: number; size?: number }) =>
+    request<PageResponse<ModerationFlagResponse>>(httpClient.get('/admin/moderation', { params })),
+  resolveModeration: (flagId: string, reason: string) =>
+    request<ModerationFlagResponse>(httpClient.patch(`/admin/moderation/${flagId}/resolve`, null, { params: { reason } })),
+  activity: (params: { page?: number; size?: number }) =>
+    request<PageResponse<AdminAuditLogResponse>>(httpClient.get('/admin/activity', { params })),
 }
