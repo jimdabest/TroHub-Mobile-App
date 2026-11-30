@@ -33,7 +33,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
+import android.net.http.SslError
+import android.webkit.CookieManager
+import android.webkit.JsResult
+import android.webkit.SslErrorHandler
+import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
+import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.compose.ui.viewinterop.AndroidView
@@ -723,6 +729,7 @@ fun PaymentWebViewDialog(
 ) {
     var isSuccessHandled by remember { mutableStateOf(false) }
     var webProgress by remember { mutableIntStateOf(0) }
+    val context = LocalContext.current
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -744,6 +751,19 @@ fun PaymentWebViewDialog(
                             Icon(Icons.Default.Close, contentDescription = "Đóng", tint = White)
                         }
                     },
+                    actions = {
+                        IconButton(onClick = {
+                            try {
+                                val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+                                context.startActivity(intent)
+                                onDismiss()
+                            } catch (e: Exception) {
+                                Toast.makeText(context, "Không mở được trình duyệt: ${e.localizedMessage}", Toast.LENGTH_SHORT).show()
+                            }
+                        }) {
+                            Icon(Icons.Default.OpenInBrowser, contentDescription = "Mở bằng Chrome", tint = White)
+                        }
+                    },
                     colors = TopAppBarDefaults.topAppBarColors(containerColor = PrimaryGreen)
                 )
             }
@@ -753,15 +773,61 @@ fun PaymentWebViewDialog(
                     modifier = Modifier.fillMaxSize(),
                     factory = { ctx ->
                         WebView(ctx).apply {
-                            settings.javaScriptEnabled = true
-                            settings.domStorageEnabled = true
-                            settings.useWideViewPort = true
-                            settings.loadWithOverviewMode = true
-                            webChromeClient = object : android.webkit.WebChromeClient() {
+                            // 1. Kích hoạt Cookie & Cookie bên thứ 3 (Bắt buộc cho VNPay session & OTP)
+                            val cookieManager = CookieManager.getInstance()
+                            cookieManager.setAcceptCookie(true)
+                            cookieManager.setAcceptThirdPartyCookies(this, true)
+
+                            // 2. Cấu hình WebSettings tối ưu cho Cổng thanh toán
+                            settings.apply {
+                                javaScriptEnabled = true
+                                domStorageEnabled = true
+                                databaseEnabled = true
+                                useWideViewPort = true
+                                loadWithOverviewMode = true
+                                mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
+                                javaScriptCanOpenWindowsAutomatically = true
+                                setSupportMultipleWindows(true)
+                                allowFileAccess = true
+                                allowContentAccess = true
+                                cacheMode = WebSettings.LOAD_DEFAULT
+                                // Bỏ chuỗi định danh '; wv' để tránh bị anti-bot của VNPay hạn chế
+                                userAgentString = userAgentString.replace("; wv", "")
+                            }
+
+                            // 3. WebChromeClient hỗ trợ Alert, Confirm và Popup Window của ngân hàng
+                            webChromeClient = object : WebChromeClient() {
                                 override fun onProgressChanged(view: WebView?, newProgress: Int) {
                                     webProgress = newProgress
                                 }
+
+                                override fun onJsAlert(view: WebView?, url: String?, message: String?, result: JsResult?): Boolean {
+                                    result?.confirm()
+                                    return true
+                                }
+
+                                override fun onJsConfirm(view: WebView?, url: String?, message: String?, result: JsResult?): Boolean {
+                                    result?.confirm()
+                                    return true
+                                }
+
+                                override fun onCreateWindow(view: WebView?, isDialog: Boolean, isUserGesture: Boolean, resultMsg: android.os.Message?): Boolean {
+                                    val newWebView = WebView(view!!.context)
+                                    newWebView.settings.javaScriptEnabled = true
+                                    newWebView.webViewClient = object : WebViewClient() {
+                                        override fun shouldOverrideUrlLoading(v: WebView?, req: WebResourceRequest?): Boolean {
+                                            view.loadUrl(req?.url.toString())
+                                            return true
+                                        }
+                                    }
+                                    val transport = resultMsg?.obj as? WebView.WebViewTransport
+                                    transport?.webView = newWebView
+                                    resultMsg?.sendToTarget()
+                                    return true
+                                }
                             }
+
+                            // 4. WebViewClient xử lý chuyển hướng và bắt kết quả
                             webViewClient = object : WebViewClient() {
                                 override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
                                     val reqUrl = request?.url?.toString() ?: return false
@@ -773,6 +839,10 @@ fun PaymentWebViewDialog(
                                         return true
                                     }
                                     return false
+                                }
+
+                                override fun onReceivedSslError(view: WebView?, handler: SslErrorHandler?, error: SslError?) {
+                                    handler?.proceed()
                                 }
 
                                 override fun onPageFinished(view: WebView?, finishedUrl: String?) {
@@ -789,6 +859,7 @@ fun PaymentWebViewDialog(
                                     }
                                 }
                             }
+
                             loadUrl(url)
                         }
                     }
