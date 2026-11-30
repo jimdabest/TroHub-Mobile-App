@@ -12,13 +12,21 @@ import type {
   MemberRequest,
   MemberResponse,
   AdminOverviewResponse,
+  AdminActionReasonRequest,
+  AdminInvoiceDetailResponse,
+  AdminInvoiceListResponse,
+  AdminPlatformRoleRequest,
+  AdminPropertyDetailResponse,
+  AdminPropertyRoleRequest,
+  AdminUserStatusRequest,
+  AdminUserUpdateRequest,
   AdminUserResponse,
   AdminOwnerResponse,
   AdminPropertyResponse,
+  AdminPropertyRoleResponse,
   AdminRoomResponse,
   InvoiceResponse,
   AdminAuditLogResponse,
-  ModerationFlagResponse,
   PropertyRequest,
   PropertyResponse,
   PageResponse,
@@ -144,22 +152,36 @@ export const adminApi = {
   overview: () => request<AdminOverviewResponse>(httpClient.get('/admin/overview')),
   users: (params: { search?: string; role?: Role; enabled?: boolean; page?: number; size?: number }) =>
     request<PageResponse<AdminUserResponse>>(httpClient.get('/admin/users', { params })),
-  setUserEnabled: (userId: string, enabled: boolean) =>
-    request<AdminUserResponse>(httpClient.patch(`/admin/users/${userId}/enabled`, { enabled })),
-  deleteUser: (userId: string) =>
-    requestVoid(httpClient.delete(`/admin/users/${userId}`)),
+  updateUser: (userId: string, body: AdminUserUpdateRequest) =>
+    request<AdminUserResponse>(httpClient.patch(`/admin/users/${userId}`, body)),
+  updatePlatformRole: (userId: string, body: AdminPlatformRoleRequest) =>
+    request<AdminUserResponse>(httpClient.patch(`/admin/users/${userId}/role`, body)),
+  updatePropertyRole: (userId: string, propertyId: string, body: AdminPropertyRoleRequest) =>
+    request<AdminPropertyRoleResponse>(httpClient.patch(`/admin/users/${userId}/properties/${propertyId}/role`, body)),
+  setUserEnabled: (userId: string, body: AdminUserStatusRequest) =>
+    request<AdminUserResponse>(httpClient.patch(`/admin/users/${userId}/enabled`, body)),
+  deleteUser: (userId: string, body: AdminActionReasonRequest) =>
+    requestVoid(httpClient.delete(`/admin/users/${userId}`, { data: body })),
   owners: (params: { search?: string; page?: number; size?: number }) =>
     request<PageResponse<AdminOwnerResponse>>(httpClient.get('/admin/owners', { params })),
   properties: (params: { search?: string; page?: number; size?: number }) =>
     request<PageResponse<AdminPropertyResponse>>(httpClient.get('/admin/properties', { params })),
-  rooms: (params: { search?: string; status?: RoomStatus; page?: number; size?: number }) =>
+  property: (propertyId: string) =>
+    request<AdminPropertyDetailResponse>(httpClient.get(`/admin/properties/${propertyId}`)),
+  deleteProperty: (propertyId: string, body: AdminActionReasonRequest) =>
+    requestVoid(httpClient.delete(`/admin/properties/${propertyId}`, { data: body })),
+  rooms: (params: { search?: string; propertyId?: string; status?: RoomStatus; page?: number; size?: number }) =>
     request<PageResponse<AdminRoomResponse>>(httpClient.get('/admin/rooms', { params })),
-  invoices: (params: { search?: string; status?: InvoiceResponse['status']; page?: number; size?: number }) =>
-    request<PageResponse<InvoiceResponse>>(httpClient.get('/admin/invoices', { params })),
-  moderation: (params: { page?: number; size?: number }) =>
-    request<PageResponse<ModerationFlagResponse>>(httpClient.get('/admin/moderation', { params })),
-  resolveModeration: (flagId: string, reason: string) =>
-    request<ModerationFlagResponse>(httpClient.patch(`/admin/moderation/${flagId}/resolve`, null, { params: { reason } })),
+  room: (roomId: string) =>
+    request<AdminRoomResponse>(httpClient.get(`/admin/rooms/${roomId}`)),
+  deleteRoom: (roomId: string, body: AdminActionReasonRequest) =>
+    requestVoid(httpClient.delete(`/admin/rooms/${roomId}`, { data: body })),
+  invoices: (params: { search?: string; status?: InvoiceResponse['status']; propertyId?: string; period?: string; page?: number; size?: number }) =>
+    request<PageResponse<AdminInvoiceListResponse>>(httpClient.get('/admin/invoices', { params })),
+  invoice: (invoiceId: string) =>
+    request<AdminInvoiceDetailResponse>(httpClient.get(`/admin/invoices/${invoiceId}`)),
+  cancelInvoice: (invoiceId: string, body: AdminActionReasonRequest) =>
+    requestVoid(httpClient.post(`/admin/invoices/${invoiceId}/cancel`, body)),
   activity: (params: { page?: number; size?: number }) =>
     request<PageResponse<AdminAuditLogResponse>>(httpClient.get('/admin/activity', { params })),
 }

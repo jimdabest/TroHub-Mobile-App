@@ -17,7 +17,11 @@ import java.util.UUID;
 @Repository
 public interface PropertyMemberRepository extends JpaRepository<PropertyMember, UUID> {
     long countByRoleAndUserDeletedFalse(me.ihqqq.trohub.enums.PropertyRole role);
-    @Query("select count(distinct m.user.id) from PropertyMember m where m.role = me.ihqqq.trohub.enums.PropertyRole.OWNER and m.user.deleted = false")
+    @Query("""
+            select count(distinct m.user.id) from PropertyMember m
+            where m.role = me.ihqqq.trohub.enums.PropertyRole.OWNER
+              and m.user.deleted = false and m.property.deleted = false
+            """)
     long countDistinctOwners();
 
     long countByPropertyIdAndRole(UUID propertyId, me.ihqqq.trohub.enums.PropertyRole role);
@@ -25,12 +29,27 @@ public interface PropertyMemberRepository extends JpaRepository<PropertyMember, 
     long countByPropertyIdAndPropertyDeletedFalseAndRole(UUID propertyId, me.ihqqq.trohub.enums.PropertyRole role);
     long countByUserIdAndRoleAndPropertyDeletedFalse(UUID userId, me.ihqqq.trohub.enums.PropertyRole role);
 
-    @Query("select m from PropertyMember m join fetch m.user where m.property.id = :propertyId and m.role = me.ihqqq.trohub.enums.PropertyRole.OWNER")
-    List<PropertyMember> findOwnersByPropertyId(@Param("propertyId") UUID propertyId);
     @Query("""
+            select m from PropertyMember m join fetch m.user
+            where m.property.id = :propertyId
+              and m.role = me.ihqqq.trohub.enums.PropertyRole.OWNER
+              and m.user.deleted = false and m.property.deleted = false
+            """)
+    List<PropertyMember> findOwnersByPropertyId(@Param("propertyId") UUID propertyId);
+    @Query(value = """
             select distinct m.user from PropertyMember m
             where m.role = me.ihqqq.trohub.enums.PropertyRole.OWNER
               and m.user.deleted = false
+              and m.property.deleted = false
+              and (:search = '' or lower(m.user.username) like concat('%', lower(:search), '%')
+                or lower(m.user.fullName) like concat('%', lower(:search), '%')
+                or lower(coalesce(m.user.email, '')) like concat('%', lower(:search), '%')
+                or coalesce(m.user.phone, '') like concat('%', :search, '%'))
+            """,
+            countQuery = """
+            select count(distinct m.user.id) from PropertyMember m
+            where m.role = me.ihqqq.trohub.enums.PropertyRole.OWNER
+              and m.user.deleted = false and m.property.deleted = false
               and (:search = '' or lower(m.user.username) like concat('%', lower(:search), '%')
                 or lower(m.user.fullName) like concat('%', lower(:search), '%')
                 or lower(coalesce(m.user.email, '')) like concat('%', lower(:search), '%')
@@ -47,4 +66,25 @@ public interface PropertyMemberRepository extends JpaRepository<PropertyMember, 
     @Query("select m from PropertyMember m join fetch m.property p " +
             "where m.user.id = :userId and p.deleted = false order by p.name")
     List<PropertyMember> findAllActiveByUserId(@Param("userId") UUID userId);
+
+    @Query("""
+            select m from PropertyMember m join fetch m.property p
+            where m.user.id = :userId and p.deleted = false
+            order by p.name
+            """)
+    List<PropertyMember> findAllActiveMembershipsByUserId(@Param("userId") UUID userId);
+
+    long countByUserIdAndPropertyDeletedFalse(UUID userId);
+
+    long countByPropertyIdAndPropertyDeletedFalse(UUID propertyId);
+
+    long countByPropertyIdAndRoleAndPropertyDeletedFalse(UUID propertyId, me.ihqqq.trohub.enums.PropertyRole role);
+
+    @Query("""
+            select m from PropertyMember m join fetch m.property p
+            where m.user.id = :userId and m.user.deleted = false and p.deleted = false
+              and m.role = me.ihqqq.trohub.enums.PropertyRole.OWNER
+            order by p.name
+            """)
+    List<PropertyMember> findOwnedPropertiesByUserId(@Param("userId") UUID userId);
 }

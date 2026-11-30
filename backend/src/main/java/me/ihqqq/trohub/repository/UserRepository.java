@@ -9,6 +9,8 @@ import org.springframework.stereotype.Repository;
 import org.springframework.data.repository.query.Param;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.Lock;
+import jakarta.persistence.LockModeType;
 
 import java.util.Optional;
 import java.util.UUID;
@@ -19,6 +21,12 @@ public interface UserRepository extends JpaRepository<User, UUID> {
     long countByDeletedFalseAndEnabledFalse();
     Optional<User> findByUsername(String username);
     boolean existsByUsername(String username);
+    boolean existsByEmailIgnoreCaseAndIdNotAndDeletedFalse(String email, UUID id);
+    boolean existsByPhoneAndIdNotAndDeletedFalse(String phone, UUID id);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select u from User u where u.role = me.ihqqq.trohub.enums.Role.ADMIN and u.enabled = true and u.deleted = false order by u.id")
+    java.util.List<User> findActiveAdminsForUpdate();
 
     @Modifying
     @Query("""
@@ -52,6 +60,6 @@ public interface UserRepository extends JpaRepository<User, UUID> {
     int updateEnabled(@Param("id") UUID id, @Param("enabled") boolean enabled);
 
     @Modifying
-    @Query("update User u set u.deleted = true where u.id = :id and u.deleted = false")
+    @Query("update User u set u.deleted = true, u.enabled = false where u.id = :id and u.deleted = false")
     int softDelete(@Param("id") UUID id);
 }

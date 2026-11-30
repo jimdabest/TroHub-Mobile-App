@@ -3,14 +3,14 @@ package me.ihqqq.trohub.controller;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import me.ihqqq.trohub.dto.request.AdminUserStatusRequest;
+import me.ihqqq.trohub.dto.request.*;
 import me.ihqqq.trohub.dto.response.*;
+import me.ihqqq.trohub.entity.AdminAuditLog;
+import me.ihqqq.trohub.entity.ModerationFlag;
 import me.ihqqq.trohub.enums.InvoiceStatus;
 import me.ihqqq.trohub.enums.Role;
 import me.ihqqq.trohub.enums.RoomStatus;
 import me.ihqqq.trohub.service.AdminService;
-import me.ihqqq.trohub.entity.AdminAuditLog;
-import me.ihqqq.trohub.entity.ModerationFlag;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.UUID;
@@ -21,7 +21,7 @@ import java.util.UUID;
 @Tag(name = "Admin")
 public class AdminController {
 
-    final AdminService adminService;
+    private final AdminService adminService;
 
     @GetMapping("/overview")
     ApiResponse<AdminOverviewResponse> overview() {
@@ -38,6 +38,25 @@ public class AdminController {
         return ApiResponse.ok(adminService.users(search, role, enabled, page, size));
     }
 
+    @PatchMapping("/users/{userId}")
+    ApiResponse<AdminUserResponse> updateUser(@PathVariable UUID userId,
+                                               @RequestBody @Valid AdminUserUpdateRequest request) {
+        return ApiResponse.ok(adminService.updateUser(userId, request));
+    }
+
+    @PatchMapping("/users/{userId}/role")
+    ApiResponse<AdminUserResponse> updatePlatformRole(@PathVariable UUID userId,
+                                                       @RequestBody @Valid AdminPlatformRoleRequest request) {
+        return ApiResponse.ok(adminService.updatePlatformRole(userId, request));
+    }
+
+    @PatchMapping("/users/{userId}/properties/{propertyId}/role")
+    ApiResponse<AdminPropertyRoleResponse> updatePropertyRole(@PathVariable UUID userId,
+                                                               @PathVariable UUID propertyId,
+                                                               @RequestBody @Valid AdminPropertyRoleRequest request) {
+        return ApiResponse.ok(adminService.updatePropertyRole(userId, propertyId, request));
+    }
+
     @PatchMapping("/users/{userId}/enabled")
     ApiResponse<AdminUserResponse> setEnabled(@PathVariable UUID userId,
                                                @RequestBody @Valid AdminUserStatusRequest request) {
@@ -45,8 +64,9 @@ public class AdminController {
     }
 
     @DeleteMapping("/users/{userId}")
-    ApiResponse<Void> deleteUser(@PathVariable UUID userId) {
-        adminService.deleteUser(userId);
+    ApiResponse<Void> deleteUser(@PathVariable UUID userId,
+                                 @RequestBody @Valid AdminActionReasonRequest request) {
+        adminService.deleteUser(userId, request);
         return ApiResponse.ok("Đã xóa tài khoản khỏi dữ liệu hoạt động");
     }
 
@@ -66,22 +86,61 @@ public class AdminController {
         return ApiResponse.ok(adminService.properties(search, page, size));
     }
 
+    @GetMapping("/properties/{propertyId}")
+    ApiResponse<AdminPropertyDetailResponse> property(@PathVariable UUID propertyId) {
+        return ApiResponse.ok(adminService.property(propertyId));
+    }
+
+    @DeleteMapping("/properties/{propertyId}")
+    ApiResponse<Void> deleteProperty(@PathVariable UUID propertyId,
+                                     @RequestBody @Valid AdminActionReasonRequest request) {
+        adminService.deleteProperty(propertyId, request);
+        return ApiResponse.ok("Đã chuyển nhà trọ sang trạng thái đã xóa");
+    }
+
     @GetMapping("/rooms")
     ApiResponse<PageResponse<AdminRoomResponse>> rooms(
             @RequestParam(required = false, defaultValue = "") String search,
+            @RequestParam(required = false) UUID propertyId,
             @RequestParam(required = false) RoomStatus status,
             @RequestParam(required = false, defaultValue = "0") int page,
             @RequestParam(required = false, defaultValue = "20") int size) {
-        return ApiResponse.ok(adminService.rooms(search, status, page, size));
+        return ApiResponse.ok(adminService.rooms(search, propertyId, status, page, size));
+    }
+
+    @GetMapping("/rooms/{roomId}")
+    ApiResponse<AdminRoomResponse> room(@PathVariable UUID roomId) {
+        return ApiResponse.ok(adminService.room(roomId));
+    }
+
+    @DeleteMapping("/rooms/{roomId}")
+    ApiResponse<Void> deleteRoom(@PathVariable UUID roomId,
+                                 @RequestBody @Valid AdminActionReasonRequest request) {
+        adminService.deleteRoom(roomId, request);
+        return ApiResponse.ok("Đã chuyển phòng sang trạng thái đã xóa");
     }
 
     @GetMapping("/invoices")
-    ApiResponse<PageResponse<InvoiceResponse>> invoices(
+    ApiResponse<PageResponse<AdminInvoiceListResponse>> invoices(
             @RequestParam(required = false, defaultValue = "") String search,
             @RequestParam(required = false) InvoiceStatus status,
+            @RequestParam(required = false) UUID propertyId,
+            @RequestParam(required = false) String period,
             @RequestParam(required = false, defaultValue = "0") int page,
             @RequestParam(required = false, defaultValue = "20") int size) {
-        return ApiResponse.ok(adminService.invoices(search, status, page, size));
+        return ApiResponse.ok(adminService.invoices(search, status, propertyId, period, page, size));
+    }
+
+    @GetMapping("/invoices/{invoiceId}")
+    ApiResponse<AdminInvoiceDetailResponse> invoice(@PathVariable UUID invoiceId) {
+        return ApiResponse.ok(adminService.invoice(invoiceId));
+    }
+
+    @PostMapping("/invoices/{invoiceId}/cancel")
+    ApiResponse<Void> cancelInvoice(@PathVariable UUID invoiceId,
+                                    @RequestBody @Valid AdminActionReasonRequest request) {
+        adminService.cancelInvoice(invoiceId, request);
+        return ApiResponse.ok("Đã hủy hóa đơn");
     }
 
     @GetMapping("/moderation")
