@@ -97,7 +97,7 @@ object TokenManager {
     }
 
     fun getUserMode(): String {
-        return prefs?.getString(KEY_USER_MODE, MODE_LANDLORD) ?: MODE_LANDLORD
+        return prefs?.getString(KEY_USER_MODE, MODE_TENANT) ?: MODE_TENANT
     }
 
     fun setUserMode(mode: String) {

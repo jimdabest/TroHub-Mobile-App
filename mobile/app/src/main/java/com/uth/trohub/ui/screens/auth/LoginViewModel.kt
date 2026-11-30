@@ -160,15 +160,14 @@ class LoginViewModel : ViewModel() {
                     TokenManager.saveActiveProperty(first.id, first.name)
                 }
             } else {
-                val tenantRes = RetrofitClient.tenantPortalApi.getContracts()
-                val contracts = tenantRes.body()?.result
-                if (!contracts.isNullOrEmpty()) {
-                    TokenManager.setUserMode(TokenManager.MODE_TENANT)
-                } else {
-                    TokenManager.setUserMode(TokenManager.MODE_LANDLORD)
-                }
+                // Tài khoản mới đăng ký hoặc chưa sở hữu/quản lý nhà trọ -> mặc định là Khách thuê trước
+                TokenManager.setUserMode(TokenManager.MODE_TENANT)
             }
-        } catch (_: Exception) {}
+        } catch (_: Exception) {
+            if (TokenManager.getUserMode() != TokenManager.MODE_LANDLORD) {
+                TokenManager.setUserMode(TokenManager.MODE_TENANT)
+            }
+        }
     }
 
     fun testConnection(targetUrl: String, onResult: (Boolean, String) -> Unit) {
