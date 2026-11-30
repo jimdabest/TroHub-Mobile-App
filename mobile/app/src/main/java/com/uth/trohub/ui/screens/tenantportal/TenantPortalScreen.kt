@@ -33,18 +33,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
-import android.net.http.SslError
-import android.webkit.CookieManager
-import android.webkit.JsResult
-import android.webkit.SslErrorHandler
-import android.webkit.WebChromeClient
-import android.webkit.WebResourceRequest
-import android.webkit.WebSettings
-import android.webkit.WebView
-import android.webkit.WebViewClient
-import androidx.compose.ui.viewinterop.AndroidView
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -70,7 +58,6 @@ fun TenantPortalScreen(
 
     var inputCode by remember { mutableStateOf("") }
     var showLinkDialog by remember { mutableStateOf(false) }
-    var paymentWebViewUrl by remember { mutableStateOf<String?>(null) }
 
     // Tự động làm mới dữ liệu khi người dùng quay lại màn hình từ trình duyệt hoặc app khác
     DisposableEffect(lifecycleOwner) {
@@ -447,23 +434,14 @@ fun TenantPortalScreen(
                         Toast.makeText(context, errorMsg, Toast.LENGTH_LONG).show()
                     },
                     onUrlReady = { url ->
-                        paymentWebViewUrl = url
+                        try {
+                            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+                            context.startActivity(intent)
+                        } catch (e: Exception) {
+                            Toast.makeText(context, "Không mở được trình duyệt: ${e.localizedMessage}", Toast.LENGTH_SHORT).show()
+                        }
                     }
                 )
-            }
-        )
-    }
-
-    // MÀN HÌNH NHẬP THẺ VNPAY TRỰC TIẾP TRONG APP (WEBVIEW)
-    if (paymentWebViewUrl != null) {
-        PaymentWebViewDialog(
-            url = paymentWebViewUrl!!,
-            onDismiss = { paymentWebViewUrl = null },
-            onPaymentSuccess = {
-                paymentWebViewUrl = null
-                viewModel.dismissInvoiceDetail()
-                viewModel.loadData()
-                Toast.makeText(context, "🎉 Thanh toán hóa đơn thành công!", Toast.LENGTH_LONG).show()
             }
         )
     }
@@ -715,149 +693,4 @@ private fun TenantInvoiceDetailDialog(
             }
         }
     )
-}
-
-/**
- * Trình duyệt nhúng WebView cho phép thanh toán VNPay Sandbox trực tiếp trong ứng dụng
- */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun PaymentWebViewDialog(
-    url: String,
-    onDismiss: () -> Unit,
-    onPaymentSuccess: () -> Unit
-) {
-    var isSuccessHandled by remember { mutableStateOf(false) }
-    var webProgress by remember { mutableIntStateOf(0) }
-    val context = LocalContext.current
-
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
-    ) {
-        Scaffold(
-            topBar = {
-                TopAppBar(
-                    title = {
-                        Text(
-                            "Thanh toán VNPay Sandbox",
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = White
-                        )
-                    },
-                    navigationIcon = {
-                        IconButton(onClick = onDismiss) {
-                            Icon(Icons.Default.Close, contentDescription = "Đóng", tint = White)
-                        }
-                    },
-                    actions = {
-                        IconButton(onClick = {
-                            try {
-                                val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
-                                context.startActivity(intent)
-                                onDismiss()
-                            } catch (e: Exception) {
-                                Toast.makeText(context, "Không mở được trình duyệt: ${e.localizedMessage}", Toast.LENGTH_SHORT).show()
-                            }
-                        }) {
-                            Icon(Icons.Default.OpenInBrowser, contentDescription = "Mở bằng Chrome", tint = White)
-                        }
-                    },
-                    colors = TopAppBarDefaults.topAppBarColors(containerColor = PrimaryGreen)
-                )
-            }
-        ) { padding ->
-            Box(Modifier.fillMaxSize().padding(padding)) {
-                AndroidView(
-                    modifier = Modifier.fillMaxSize(),
-                    factory = { ctx ->
-                        WebView(ctx).apply {
-                            // 1. Kích hoạt Cookie & Cookie bên thứ 3 (Bắt buộc cho VNPay session & OTP)
-                            val cookieManager = CookieManager.getInstance()
-                            cookieManager.setAcceptCookie(true)
-                            cookieManager.setAcceptThirdPartyCookies(this, true)
-
-                            // 2. Cấu hình WebSettings tối ưu cho Cổng thanh toán
-                            settings.apply {
-                                javaScriptEnabled = true
-                                domStorageEnabled = true
-                                databaseEnabled = true
-                                useWideViewPort = true
-                                loadWithOverviewMode = true
-                                mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
-                                javaScriptCanOpenWindowsAutomatically = true
-                                setSupportMultipleWindows(false)
-                                allowFileAccess = true
-                                allowContentAccess = true
-                                cacheMode = WebSettings.LOAD_DEFAULT
-                                // Bỏ chuỗi định danh '; wv' để tránh bị anti-bot của VNPay hạn chế
-                                userAgentString = userAgentString.replace("; wv", "")
-                            }
-
-                            // 3. WebChromeClient hỗ trợ Alert và Confirm
-                            webChromeClient = object : WebChromeClient() {
-                                override fun onProgressChanged(view: WebView?, newProgress: Int) {
-                                    webProgress = newProgress
-                                }
-
-                                override fun onJsAlert(view: WebView?, url: String?, message: String?, result: JsResult?): Boolean {
-                                    result?.confirm()
-                                    return true
-                                }
-
-                                override fun onJsConfirm(view: WebView?, url: String?, message: String?, result: JsResult?): Boolean {
-                                    result?.confirm()
-                                    return true
-                                }
-                            }
-
-                            // 4. WebViewClient xử lý chuyển hướng và bắt kết quả
-                            webViewClient = object : WebViewClient() {
-                                override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
-                                    val reqUrl = request?.url?.toString() ?: return false
-                                    if (reqUrl.startsWith("trohub://payment-result")) {
-                                        if (!isSuccessHandled) {
-                                            isSuccessHandled = true
-                                            onPaymentSuccess()
-                                        }
-                                        return true
-                                    }
-                                    return false
-                                }
-
-                                override fun onReceivedSslError(view: WebView?, handler: SslErrorHandler?, error: SslError?) {
-                                    handler?.proceed()
-                                }
-
-                                override fun onPageFinished(view: WebView?, finishedUrl: String?) {
-                                    super.onPageFinished(view, finishedUrl)
-                                    // Bắt sự kiện khi VNPay chuyển về trang kết quả thanh toán của Backend
-                                    if (finishedUrl?.contains("/payments/vnpay/return") == true) {
-                                        if (!isSuccessHandled) {
-                                            isSuccessHandled = true
-                                            // Chờ 1.2s để Backend hoàn tất ghi nhận giao dịch vào DB
-                                            android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
-                                                onPaymentSuccess()
-                                            }, 1200)
-                                        }
-                                    }
-                                }
-                            }
-
-                            loadUrl(url)
-                        }
-                    }
-                )
-
-                if (webProgress in 1..99) {
-                    LinearProgressIndicator(
-                        progress = { webProgress / 100f },
-                        modifier = Modifier.fillMaxWidth().align(Alignment.TopCenter),
-                        color = PrimaryGreen
-                    )
-                }
-            }
-        }
-    }
 }
