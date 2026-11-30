@@ -442,6 +442,22 @@ fun TenantPortalScreen(
                         }
                     }
                 )
+            },
+            onPayWithMomo = { invId ->
+                viewModel.createMomoPayment(
+                    invoiceId = invId,
+                    onError = { errorMsg ->
+                        Toast.makeText(context, errorMsg, Toast.LENGTH_LONG).show()
+                    },
+                    onUrlReady = { url ->
+                        try {
+                            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+                            context.startActivity(intent)
+                        } catch (e: Exception) {
+                            Toast.makeText(context, "Không mở được trình duyệt: ${e.localizedMessage}", Toast.LENGTH_SHORT).show()
+                        }
+                    }
+                )
             }
         )
     }
@@ -536,7 +552,8 @@ private fun TenantInvoiceDetailDialog(
     contract: TenantContractResponse?,
     formatter: NumberFormat,
     onDismiss: () -> Unit,
-    onPayWithVnPay: (String) -> Unit
+    onPayWithVnPay: (String) -> Unit,
+    onPayWithMomo: (String) -> Unit
 ) {
     val context = LocalContext.current
     val bankName = contract?.bankName ?: "MB"
@@ -688,6 +705,19 @@ private fun TenantInvoiceDetailDialog(
                         Icon(Icons.Default.CreditCard, contentDescription = null, tint = White, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(8.dp))
                         Text("Thanh toán Online qua Cổng VNPay", color = White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    }
+
+                    // Nút thanh toán qua Ví MoMo
+                    Spacer(Modifier.height(8.dp))
+                    Button(
+                        onClick = { onPayWithMomo(invoice.id) },
+                        colors = ButtonDefaults.buttonColors(containerColor = androidx.compose.ui.graphics.Color(0xFFA50064)),
+                        modifier = Modifier.fillMaxWidth().height(48.dp),
+                        shape = RoundedCornerShape(10.dp)
+                    ) {
+                        Icon(Icons.Default.Payment, contentDescription = null, tint = White, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text("Thanh toán Online qua Ví MoMo", color = White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                     }
                 }
             }

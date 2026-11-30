@@ -26,6 +26,7 @@ import androidx.compose.material.icons.filled.BedroomParent
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.Search
@@ -40,6 +41,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -80,6 +82,7 @@ fun RoomListScreen(
 ) {
     val uiState by viewModel.uiState.collectAsState()
     var showAddDialog by remember { mutableStateOf(false) }
+    var editingRoom by remember { mutableStateOf<RoomItemUiModel?>(null) }
     var rentingRoom by remember { mutableStateOf<RoomItemUiModel?>(null) }
     var terminatingRoom by remember { mutableStateOf<RoomItemUiModel?>(null) }
 
@@ -223,7 +226,8 @@ fun RoomListScreen(
                     onOpenMeterReading = onOpenMeterReading,
                     onToggleStatus = { viewModel.toggleRoomStatus(room.id, room.status) },
                     onRentRoom = { rentingRoom = room },
-                    onTerminateContract = { terminatingRoom = room }
+                    onTerminateContract = { terminatingRoom = room },
+                    onEditRoom = { editingRoom = room }
                 )
             }
         }
@@ -308,6 +312,25 @@ fun RoomListScreen(
             }
         )
     }
+
+    if (editingRoom != null) {
+        EditRoomDialog(
+            room = editingRoom!!,
+            onDismiss = { editingRoom = null },
+            onConfirm = { code, price, block, floor, area, desc ->
+                viewModel.updateRoom(
+                    roomId = editingRoom!!.id,
+                    code = code,
+                    block = block,
+                    floor = floor,
+                    areaM2 = area,
+                    price = price,
+                    description = desc
+                )
+                editingRoom = null
+            }
+        )
+    }
 }
 
 @Composable
@@ -348,7 +371,8 @@ private fun RoomCard(
     onOpenMeterReading: () -> Unit,
     onToggleStatus: () -> Unit,
     onRentRoom: () -> Unit,
-    onTerminateContract: () -> Unit
+    onTerminateContract: () -> Unit,
+    onEditRoom: () -> Unit
 ) {
     val formatter = NumberFormat.getCurrencyInstance(Locale("vi", "VN"))
     val formattedPrice = try {
@@ -416,11 +440,17 @@ private fun RoomCard(
                         )
                     }
                 }
-                Box(
-                    Modifier.size(34.dp).background(LightMint, RoundedCornerShape(17.dp)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(Icons.Default.BedroomParent, null, tint = PrimaryGreen, modifier = Modifier.size(19.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = onEditRoom, modifier = Modifier.size(32.dp)) {
+                        Icon(Icons.Default.Edit, contentDescription = "Sửa thông tin phòng", tint = TextSecondary, modifier = Modifier.size(17.dp))
+                    }
+                    Spacer(Modifier.width(4.dp))
+                    Box(
+                        Modifier.size(34.dp).background(LightMint, RoundedCornerShape(17.dp)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(Icons.Default.BedroomParent, null, tint = PrimaryGreen, modifier = Modifier.size(19.dp))
+                    }
                 }
             }
 
@@ -798,6 +828,103 @@ private fun RentRoomDialog(
                 enabled = if (isNewTenant) newFullName.isNotBlank() && startDate.isNotBlank() else selectedTenant != null
             ) {
                 Text("Ký hợp đồng")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Hủy")
+            }
+        }
+    )
+}
+
+@Composable
+private fun EditRoomDialog(
+    room: RoomItemUiModel,
+    onDismiss: () -> Unit,
+    onConfirm: (code: String, price: Double, block: String?, floor: Int?, area: Double?, desc: String?) -> Unit
+) {
+    var code by remember { mutableStateOf(room.code) }
+    var priceStr by remember { mutableStateOf(room.price.toLong().toString()) }
+    var block by remember { mutableStateOf(room.block ?: "") }
+    var floorStr by remember { mutableStateOf(room.floor?.toString() ?: "") }
+    var areaStr by remember { mutableStateOf(room.areaM2?.toString() ?: "") }
+    var desc by remember { mutableStateOf(room.description ?: "") }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Sửa Thông Tin Phòng ${room.code}", fontWeight = FontWeight.Bold) },
+        text = {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                OutlinedTextField(
+                    value = code,
+                    onValueChange = { code = it },
+                    label = { Text("Mã phòng (*)") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = priceStr,
+                    onValueChange = { priceStr = it },
+                    label = { Text("Giá thuê (VNĐ/tháng) (*)") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = block,
+                        onValueChange = { block = it },
+                        label = { Text("Dãy / Khu") },
+                        modifier = Modifier.weight(1f),
+                        singleLine = true
+                    )
+                    OutlinedTextField(
+                        value = floorStr,
+                        onValueChange = { floorStr = it },
+                        label = { Text("Tầng") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        modifier = Modifier.weight(1f),
+                        singleLine = true
+                    )
+                }
+                OutlinedTextField(
+                    value = areaStr,
+                    onValueChange = { areaStr = it },
+                    label = { Text("Diện tích (m²)") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true
+                )
+                OutlinedTextField(
+                    value = desc,
+                    onValueChange = { desc = it },
+                    label = { Text("Mô tả / Tiện nghi phòng") },
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        },
+        confirmButton = {
+            val priceVal = priceStr.toDoubleOrNull()
+            Button(
+                onClick = {
+                    if (code.isNotBlank() && priceVal != null && priceVal >= 0) {
+                        onConfirm(
+                            code.trim(),
+                            priceVal,
+                            block.trim().ifEmpty { null },
+                            floorStr.toIntOrNull(),
+                            areaStr.toDoubleOrNull(),
+                            desc.trim().ifEmpty { null }
+                        )
+                    }
+                },
+                enabled = code.isNotBlank() && priceVal != null && priceVal >= 0
+            ) {
+                Text("Lưu")
             }
         },
         dismissButton = {

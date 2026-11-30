@@ -11,8 +11,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Apartment
+import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -22,8 +26,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.uth.trohub.data.model.MemberResponse
 import com.uth.trohub.data.model.ServicePriceResponse
-import com.uth.trohub.ui.components.PrimaryButton
 import com.uth.trohub.ui.components.StatusChip
 import com.uth.trohub.ui.theme.AlertBackground
 import com.uth.trohub.ui.theme.AlertRed
@@ -43,6 +47,8 @@ fun SettingsScreen(
 ) {
     val uiState by viewModel.uiState.collectAsState()
     var showEditProfileDialog by remember { mutableStateOf(false) }
+    var showEditPropertyDialog by remember { mutableStateOf(false) }
+    var showAddMemberDialog by remember { mutableStateOf(false) }
     var showAddServiceDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(uiState.isLoggedOut) {
@@ -157,7 +163,105 @@ fun SettingsScreen(
             }
         }
 
-        // --- Mục 1: Giá & Dịch vụ của nhà trọ ---
+        // --- Mục 1: Thông tin Nhà Trọ & Tài khoản nhận tiền VietQR ---
+        Card(
+            colors = CardDefaults.cardColors(containerColor = White),
+            shape = RoundedCornerShape(12.dp),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        Modifier.size(36.dp).background(LightMint, RoundedCornerShape(8.dp)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(Icons.Default.Apartment, contentDescription = null, tint = PrimaryGreen, modifier = Modifier.size(20.dp))
+                    }
+                    Spacer(Modifier.width(10.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            text = uiState.activeProperty?.name ?: "Chưa chọn nhà trọ",
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = TextPrimary
+                        )
+                        Text(
+                            text = "Vai trò: ${uiState.activeProperty?.myRole ?: "N/A"}",
+                            fontSize = 11.sp,
+                            color = TextSecondary
+                        )
+                    }
+                    IconButton(onClick = { showEditPropertyDialog = true }) {
+                        Icon(Icons.Default.Edit, contentDescription = "Sửa thông tin trọ", tint = PrimaryGreen)
+                    }
+                }
+
+                Spacer(Modifier.height(4.dp))
+                HorizontalDivider(color = LightMint)
+                Spacer(Modifier.height(4.dp))
+
+                Text("📍 Địa chỉ: ${uiState.activeProperty?.address ?: "Chưa cập nhật"}", fontSize = 13.sp, color = TextSecondary)
+                if (!uiState.activeProperty?.description.isNullOrBlank()) {
+                    Text("📝 Mô tả: ${uiState.activeProperty?.description}", fontSize = 12.sp, color = TextSecondary)
+                }
+
+                Spacer(Modifier.height(4.dp))
+                Text("🏦 Tài khoản nhận tiền (VietQR):", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = TextPrimary)
+                Text("• Ngân hàng: ${uiState.bankName.ifEmpty { "Chưa cập nhật" }}", fontSize = 13.sp, color = TextSecondary)
+                Text("• Số tài khoản: ${uiState.bankAccount.ifEmpty { "Chưa cập nhật" }}", fontSize = 13.sp, color = TextSecondary)
+                Text("• Chủ tài khoản: ${uiState.bankAccountHolder.ifEmpty { "Chưa cập nhật" }}", fontSize = 13.sp, color = TextSecondary)
+            }
+        }
+
+        // --- Mục 2: Thành viên cùng Quản lý trọ (Members) ---
+        Card(
+            colors = CardDefaults.cardColors(containerColor = White),
+            shape = RoundedCornerShape(12.dp),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        Modifier.size(36.dp).background(LightMint, RoundedCornerShape(8.dp)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(Icons.Default.Group, contentDescription = null, tint = PrimaryGreen, modifier = Modifier.size(20.dp))
+                    }
+                    Spacer(Modifier.width(10.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text("Thành viên quản lý trọ", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
+                        Text("${uiState.members.size} người tham gia", fontSize = 11.sp, color = TextSecondary)
+                    }
+                    Button(
+                        onClick = { showAddMemberDialog = true },
+                        shape = RoundedCornerShape(8.dp),
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
+                    ) {
+                        Icon(Icons.Default.PersonAdd, null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text("Thêm", fontSize = 12.sp)
+                    }
+                }
+
+                Spacer(Modifier.height(4.dp))
+                HorizontalDivider(color = LightMint)
+                Spacer(Modifier.height(4.dp))
+
+                if (uiState.members.isEmpty()) {
+                    Text("Chưa có thành viên nào khác trong trọ.", fontSize = 12.sp, color = TextSecondary)
+                } else {
+                    uiState.members.forEach { member ->
+                        MemberRow(
+                            member = member,
+                            canRemove = uiState.isOwner && member.role != "OWNER",
+                            onRemove = { viewModel.removeMember(member.userId) }
+                        )
+                    }
+                }
+            }
+        }
+
+        // --- Mục 3: Biểu giá & Dịch vụ của nhà trọ ---
         Card(
             colors = CardDefaults.cardColors(containerColor = White),
             shape = RoundedCornerShape(12.dp),
@@ -184,52 +288,13 @@ fun SettingsScreen(
                 } else {
                     val formatter = NumberFormat.getCurrencyInstance(Locale("vi", "VN"))
                     uiState.servicePrices.forEach { service ->
-                        ServicePriceRow(service, formatter)
+                        ServicePriceRow(
+                            service = service,
+                            formatter = formatter,
+                            onDelete = { viewModel.deleteServicePrice(service.id) }
+                        )
                         Spacer(Modifier.height(8.dp))
                     }
-                }
-            }
-        }
-
-        // --- Mục 2: Thông tin nhận tiền & VietQR ---
-        Card(
-            colors = CardDefaults.cardColors(containerColor = White),
-            shape = RoundedCornerShape(12.dp),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            var inputBankName by remember(uiState.bankName) { mutableStateOf(uiState.bankName) }
-            var inputAccount by remember(uiState.bankAccount) { mutableStateOf(uiState.bankAccount) }
-
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Thông tin nhận tiền & VietQR", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
-                OutlinedTextField(
-                    value = inputBankName,
-                    onValueChange = { inputBankName = it },
-                    label = { Text("Ngân hàng thụ hưởng (VD: VCB, MB, Techcombank)") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                OutlinedTextField(
-                    value = inputAccount,
-                    onValueChange = { inputAccount = it },
-                    label = { Text("Số tài khoản ngân hàng") },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    modifier = Modifier.fillMaxWidth()
-                )
-                OutlinedTextField(
-                    value = uiState.userProfile?.fullName ?: "",
-                    onValueChange = {},
-                    label = { Text("Tên chủ tài khoản (theo hồ sơ cá nhân)") },
-                    modifier = Modifier.fillMaxWidth(),
-                    readOnly = true
-                )
-                Button(
-                    onClick = { viewModel.saveBankInfo(inputBankName, inputAccount) },
-                    shape = RoundedCornerShape(8.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text("Lưu thông tin ngân hàng")
                 }
             }
         }
@@ -259,7 +324,7 @@ fun SettingsScreen(
             }
         }
 
-        // --- Mục 3: Bảo mật & Hệ thống ---
+        // --- Mục 4: Bảo mật & Hệ thống ---
         Card(
             colors = CardDefaults.cardColors(containerColor = White),
             shape = RoundedCornerShape(12.dp),
@@ -306,6 +371,32 @@ fun SettingsScreen(
         )
     }
 
+    if (showEditPropertyDialog) {
+        EditPropertyDialog(
+            currentName = uiState.activeProperty?.name ?: "",
+            currentAddress = uiState.activeProperty?.address ?: "",
+            currentDesc = uiState.activeProperty?.description ?: "",
+            currentBankName = uiState.bankName,
+            currentBankAccount = uiState.bankAccount,
+            currentBankHolder = uiState.bankAccountHolder,
+            onDismiss = { showEditPropertyDialog = false },
+            onConfirm = { name, addr, desc, bankName, bankAcc, bankHolder ->
+                viewModel.updateProperty(name, addr, desc, bankName, bankAcc, bankHolder)
+                showEditPropertyDialog = false
+            }
+        )
+    }
+
+    if (showAddMemberDialog) {
+        AddMemberDialog(
+            onDismiss = { showAddMemberDialog = false },
+            onConfirm = { username ->
+                viewModel.addMember(username)
+                showAddMemberDialog = false
+            }
+        )
+    }
+
     if (showAddServiceDialog) {
         AddServicePriceDialog(
             onDismiss = { showAddServiceDialog = false },
@@ -318,7 +409,61 @@ fun SettingsScreen(
 }
 
 @Composable
-private fun ServicePriceRow(service: ServicePriceResponse, formatter: NumberFormat) {
+private fun MemberRow(
+    member: MemberResponse,
+    canRemove: Boolean,
+    onRemove: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(LightMint.copy(alpha = 0.4f), RoundedCornerShape(8.dp))
+            .padding(10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier.size(34.dp).background(White, RoundedCornerShape(17.dp)),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = (member.fullName?.take(1) ?: member.username.take(1)).uppercase(),
+                fontWeight = FontWeight.Bold,
+                color = PrimaryGreen
+            )
+        }
+        Spacer(Modifier.width(10.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                text = member.fullName ?: member.username,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Bold,
+                color = TextPrimary
+            )
+            Text(
+                text = "@${member.username}",
+                fontSize = 11.sp,
+                color = TextSecondary
+            )
+        }
+        StatusChip(
+            text = if (member.role == "OWNER") "Chủ trọ" else "Quản lý",
+            backgroundColor = if (member.role == "OWNER") PrimaryGreen else LightMint,
+            textColor = if (member.role == "OWNER") White else PrimaryGreen
+        )
+        if (canRemove) {
+            IconButton(onClick = onRemove, modifier = Modifier.size(28.dp)) {
+                Icon(Icons.Default.DeleteOutline, contentDescription = "Xóa", tint = AlertRed, modifier = Modifier.size(16.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun ServicePriceRow(
+    service: ServicePriceResponse,
+    formatter: NumberFormat,
+    onDelete: () -> Unit
+) {
     val formattedPrice = try {
         formatter.format(service.unitPrice)
     } catch (_: Exception) {
@@ -333,11 +478,162 @@ private fun ServicePriceRow(service: ServicePriceResponse, formatter: NumberForm
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(Modifier.weight(1f)) {
-            Text(service.name, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = TextPrimary)
-            Text("Đơn vị: ${service.unit ?: "Lần/Tháng"} • Loại: ${service.type}", fontSize = 11.sp, color = TextSecondary)
+            Text(service.name, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = TextPrimary)
+            Text(
+                text = "$formattedPrice / ${service.unit ?: "kỳ"}",
+                fontSize = 12.sp,
+                color = PrimaryGreen,
+                fontWeight = FontWeight.Bold
+            )
         }
-        Text(formattedPrice, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = PrimaryGreen)
+        StatusChip(
+            text = service.type,
+            backgroundColor = White,
+            textColor = PrimaryGreen
+        )
+        IconButton(onClick = onDelete, modifier = Modifier.size(30.dp)) {
+            Icon(Icons.Default.DeleteOutline, contentDescription = "Xóa dịch vụ", tint = AlertRed, modifier = Modifier.size(16.dp))
+        }
     }
+}
+
+@Composable
+private fun EditPropertyDialog(
+    currentName: String,
+    currentAddress: String,
+    currentDesc: String,
+    currentBankName: String,
+    currentBankAccount: String,
+    currentBankHolder: String,
+    onDismiss: () -> Unit,
+    onConfirm: (name: String, address: String?, desc: String?, bankName: String?, bankAcc: String?, bankHolder: String?) -> Unit
+) {
+    var name by remember { mutableStateOf(currentName) }
+    var address by remember { mutableStateOf(currentAddress) }
+    var desc by remember { mutableStateOf(currentDesc) }
+    var bankName by remember { mutableStateOf(currentBankName) }
+    var bankAcc by remember { mutableStateOf(currentBankAccount) }
+    var bankHolder by remember { mutableStateOf(currentBankHolder) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Sửa Thông Tin Nhà Trọ & Ngân Hàng", fontWeight = FontWeight.Bold, fontSize = 16.sp) },
+        text = {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    label = { Text("Tên nhà trọ (*)") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = address,
+                    onValueChange = { address = it },
+                    label = { Text("Địa chỉ") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = desc,
+                    onValueChange = { desc = it },
+                    label = { Text("Mô tả / Giới thiệu trọ") },
+                    modifier = Modifier.fillMaxWidth()
+                )
+                HorizontalDivider()
+                Text("Thông tin VietQR nhận tiền:", fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                OutlinedTextField(
+                    value = bankName,
+                    onValueChange = { bankName = it },
+                    label = { Text("Tên ngân hàng (VD: MB, VCB, ACB)") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = bankAcc,
+                    onValueChange = { bankAcc = it },
+                    label = { Text("Số tài khoản ngân hàng") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = bankHolder,
+                    onValueChange = { bankHolder = it },
+                    label = { Text("Tên chủ tài khoản") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = {
+                    if (name.isNotBlank()) {
+                        onConfirm(name.trim(), address.trim().ifEmpty { null }, desc.trim().ifEmpty { null }, bankName.trim().ifEmpty { null }, bankAcc.trim().ifEmpty { null }, bankHolder.trim().ifEmpty { null })
+                    }
+                },
+                enabled = name.isNotBlank()
+            ) {
+                Text("Lưu thay đổi")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Hủy")
+            }
+        }
+    )
+}
+
+@Composable
+private fun AddMemberDialog(
+    onDismiss: () -> Unit,
+    onConfirm: (username: String) -> Unit
+) {
+    var username by remember { mutableStateOf("") }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Thêm Người Quản Lý Trọ", fontWeight = FontWeight.Bold, fontSize = 16.sp) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = "Nhập tên đăng nhập (username) của tài khoản bạn muốn cùng quản lý khu trọ này:",
+                    fontSize = 13.sp,
+                    color = TextSecondary
+                )
+                OutlinedTextField(
+                    value = username,
+                    onValueChange = { username = it },
+                    label = { Text("Tên đăng nhập (*)") },
+                    placeholder = { Text("VD: chutro02") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = {
+                    if (username.isNotBlank()) {
+                        onConfirm(username.trim())
+                    }
+                },
+                enabled = username.isNotBlank()
+            ) {
+                Text("Thêm quản lý")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Hủy")
+            }
+        }
+    )
 }
 
 @Composable
@@ -346,7 +642,7 @@ private fun EditProfileDialog(
     currentPhone: String,
     currentEmail: String,
     onDismiss: () -> Unit,
-    onConfirm: (fullName: String, phone: String?, email: String?) -> Unit
+    onConfirm: (name: String, phone: String?, email: String?) -> Unit
 ) {
     var name by remember { mutableStateOf(currentName) }
     var phone by remember { mutableStateOf(currentPhone) }

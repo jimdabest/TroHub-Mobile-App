@@ -371,6 +371,40 @@ class RoomViewModel : ViewModel() {
         }
     }
 
+    fun updateRoom(
+        roomId: String,
+        code: String,
+        block: String?,
+        floor: Int?,
+        areaM2: Double?,
+        price: Double,
+        description: String?
+    ) {
+        val propertyId = TokenManager.getActivePropertyId() ?: return
+        viewModelScope.launch {
+            try {
+                val req = RoomRequest(
+                    code = code.trim(),
+                    block = block?.trim()?.ifEmpty { null },
+                    floor = floor,
+                    areaM2 = areaM2,
+                    price = price,
+                    description = description?.trim()?.ifEmpty { null }
+                )
+                val res = RetrofitClient.roomApi.update(propertyId, roomId, req)
+                if (res.isSuccessful && res.body()?.code == 1000) {
+                    loadRooms(force = true)
+                } else {
+                    _uiState.value = _uiState.value.copy(
+                        errorMessage = "Cập nhật phòng thất bại: ${res.body()?.message ?: res.code()}"
+                    )
+                }
+            } catch (e: Exception) {
+                _uiState.value = _uiState.value.copy(errorMessage = "Lỗi: ${e.localizedMessage}")
+            }
+        }
+    }
+
     fun deleteRoom(roomId: String) {
         val propertyId = TokenManager.getActivePropertyId() ?: return
         viewModelScope.launch {

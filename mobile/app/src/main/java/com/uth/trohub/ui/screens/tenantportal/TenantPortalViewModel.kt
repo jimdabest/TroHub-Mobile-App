@@ -230,6 +230,39 @@ class TenantPortalViewModel : ViewModel() {
         }
     }
 
+    /**
+     * Tạo đường dẫn thanh toán trực tuyến qua Ví MoMo
+     */
+    fun createMomoPayment(
+        invoiceId: String,
+        onError: ((String) -> Unit)? = null,
+        onUrlReady: (String) -> Unit
+    ) {
+        viewModelScope.launch {
+            try {
+                val res = RetrofitClient.tenantPortalApi.createMomoUrl(invoiceId, com.uth.trohub.data.model.OnlinePaymentRequest())
+                if (res.isSuccessful && res.body()?.code == 1000) {
+                    val url = res.body()?.result?.paymentUrl
+                    if (!url.isNullOrBlank()) {
+                        onUrlReady(url)
+                    } else {
+                        val msg = "Không tạo được link thanh toán MoMo"
+                        _uiState.value = _uiState.value.copy(errorMessage = msg)
+                        onError?.invoke(msg)
+                    }
+                } else {
+                    val msg = res.body()?.message ?: "Lỗi tạo link MoMo (${res.code()})"
+                    _uiState.value = _uiState.value.copy(errorMessage = msg)
+                    onError?.invoke(msg)
+                }
+            } catch (e: Exception) {
+                val msg = "Lỗi kết nối MoMo: ${e.localizedMessage}"
+                _uiState.value = _uiState.value.copy(errorMessage = msg)
+                onError?.invoke(msg)
+            }
+        }
+    }
+
     fun clearMessages() {
         _uiState.value = _uiState.value.copy(errorMessage = null, successMessage = null)
     }

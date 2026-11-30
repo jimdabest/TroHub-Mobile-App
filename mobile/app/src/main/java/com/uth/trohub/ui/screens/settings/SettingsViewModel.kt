@@ -3,11 +3,7 @@ package com.uth.trohub.ui.screens.settings
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.uth.trohub.data.local.TokenManager
-import com.uth.trohub.data.model.LogoutRequest
-import com.uth.trohub.data.model.ServicePriceRequest
-import com.uth.trohub.data.model.ServicePriceResponse
-import com.uth.trohub.data.model.UserResponse
-import com.uth.trohub.data.model.UserUpdateRequest
+import com.uth.trohub.data.model.*
 import com.uth.trohub.data.network.RetrofitClient
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -20,11 +16,17 @@ data class SettingsUiState(
     val errorMessage: String? = null,
     val successMessage: String? = null,
     val userProfile: UserResponse? = null,
+    val activeProperty: PropertyResponse? = null,
+    val members: List<MemberResponse> = emptyList(),
     val servicePrices: List<ServicePriceResponse> = emptyList(),
     val bankName: String = "",
     val bankAccount: String = "",
+    val bankAccountHolder: String = "",
     val isLoggedOut: Boolean = false
-)
+) {
+    val isOwner: Boolean
+        get() = activeProperty?.myRole == "OWNER"
+}
 
 class SettingsViewModel : ViewModel() {
 
@@ -51,6 +53,16 @@ class SettingsViewModel : ViewModel() {
                 val propertyId = TokenManager.getActivePropertyId()
 
                 val userDeferred = async { RetrofitClient.userApi.getMyInfo() }
+                val propertyDeferred = async {
+                    if (!propertyId.isNullOrBlank()) {
+                        RetrofitClient.propertyApi.get(propertyId)
+                    } else null
+                }
+                val membersDeferred = async {
+                    if (!propertyId.isNullOrBlank()) {
+                        RetrofitClient.propertyApi.listMembers(propertyId)
+                    } else null
+                }
                 val serviceDeferred = async {
                     if (!propertyId.isNullOrBlank()) {
                         RetrofitClient.servicePriceApi.list(propertyId)
@@ -58,23 +70,40 @@ class SettingsViewModel : ViewModel() {
                 }
 
                 val userRes = userDeferred.await()
+                val propRes = propertyDeferred.await()
+                val memRes = membersDeferred.await()
                 val sRes = serviceDeferred.await()
 
                 val profile = if (userRes.isSuccessful && userRes.body()?.code == 1000) {
                     userRes.body()?.result
                 } else null
 
+                val property = if (propRes != null && propRes.isSuccessful && propRes.body()?.code == 1000) {
+                    propRes.body()?.result
+                } else null
+
+                val members = if (memRes != null && memRes.isSuccessful && memRes.body()?.code == 1000) {
+                    memRes.body()?.result ?: emptyList()
+                } else emptyList()
+
                 val services = if (sRes != null && sRes.isSuccessful && sRes.body()?.code == 1000) {
                     sRes.body()?.result ?: emptyList()
                 } else emptyList()
+
+                val resolvedBankName = property?.bankName ?: TokenManager.getBankName() ?: ""
+                val resolvedBankAccount = property?.bankAccountNumber ?: TokenManager.getBankAccount() ?: ""
+                val resolvedBankHolder = property?.bankAccountHolder ?: ""
 
                 lastLoadTime = System.currentTimeMillis()
                 _uiState.value = _uiState.value.copy(
                     isLoading = false,
                     userProfile = profile,
+                    activeProperty = property,
+                    members = members,
                     servicePrices = services,
-                    bankName = TokenManager.getBankName() ?: "",
-                    bankAccount = TokenManager.getBankAccount() ?: ""
+                    bankName = resolvedBankName,
+                    bankAccount = resolvedBankAccount,
+                    bankAccountHolder = resolvedBankHolder
                 )
             } catch (e: Exception) {
                 _uiState.value = _uiState.value.copy(
@@ -112,6 +141,111 @@ class SettingsViewModel : ViewModel() {
                     isLoading = false,
                     errorMessage = "Lỗi: ${e.localizedMessage}"
                 )
+            }
+        }
+    }
+
+    fun updateProperty(
+        name: String,
+        address: String?,
+        description: String?,
+        bankName: String?,
+        bankAccountNumber: String?,
+        bankAccountHolder: String?
+    ) {
+        val propertyId = TokenManager.getActivePropertyId()
+        if (propertyId.isNullOrBlank()) {
+            _uiState.value = _uiState.value.copy(errorMessage = "Chưa chọn nhà trọ để cập nhật")
+            return
+        }
+
+        _uiState.value = _uiState.value.copy(isLoading = true, errorMessage = null, successMessage = null)
+        viewModelScope.launch {
+            try {
+                val req = PropertyRequest(
+                    name = name.trim(),
+                    address = address?.trim()?.ifEmpty { null },
+                    description = description?.trim()?.ifEmpty { null },
+                    bankName = bankName?.trim()?.ifEmpty { null },
+                    bankAccountNumber = bankAccountNumber?.trim()?.ifEmpty { null },
+                    bankAccountHolder = bankAccountHolder?.trim()?.ifEmpty { null }
+                )
+                val res = RetrofitClient.propertyApi.update(propertyId, req)
+                if (res.isSuccessful && res.body()?.code == 1000) {
+                    val updated = res.body()?.result
+                    if (bankName != null && bankAccountNumber != null) {
+                        TokenManager.saveBankInfo(bankName.trim(), bankAccountNumber.trim())
+                    }
+                    _uiState.value = _uiState.value.copy(
+                        isLoading = false,
+                        activeProperty = updated,
+                        bankName = updated?.bankName ?: "",
+                        bankAccount = updated?.bankAccountNumber ?: "",
+                        bankAccountHolder = updated?.bankAccountHolder ?: "",
+                        successMessage = "Đã cập nhật thông tin nhà trọ & ngân hàng"
+                    )
+                } else {
+                    _uiState.value = _uiState.value.copy(
+                        isLoading = false,
+                        errorMessage = "Cập nhật thất bại: ${res.body()?.message ?: res.code()}"
+                    )
+                }
+            } catch (e: Exception) {
+                _uiState.value = _uiState.value.copy(isLoading = false, errorMessage = "Lỗi: ${e.localizedMessage}")
+            }
+        }
+    }
+
+    fun addMember(username: String) {
+        val propertyId = TokenManager.getActivePropertyId()
+        if (propertyId.isNullOrBlank()) {
+            _uiState.value = _uiState.value.copy(errorMessage = "Chưa chọn nhà trọ")
+            return
+        }
+
+        _uiState.value = _uiState.value.copy(isLoading = true, errorMessage = null, successMessage = null)
+        viewModelScope.launch {
+            try {
+                val req = MemberRequest(username = username.trim(), role = "MANAGER")
+                val res = RetrofitClient.propertyApi.addMember(propertyId, req)
+                if (res.isSuccessful && res.body()?.code == 1000) {
+                    loadData(force = true)
+                    _uiState.value = _uiState.value.copy(
+                        isLoading = false,
+                        successMessage = "Đã thêm $username làm quản lý nhà trọ"
+                    )
+                } else {
+                    val msg = res.body()?.message ?: "Không tìm thấy tên đăng nhập hoặc đã là thành viên"
+                    _uiState.value = _uiState.value.copy(isLoading = false, errorMessage = msg)
+                }
+            } catch (e: Exception) {
+                _uiState.value = _uiState.value.copy(isLoading = false, errorMessage = "Lỗi: ${e.localizedMessage}")
+            }
+        }
+    }
+
+    fun removeMember(userId: String) {
+        val propertyId = TokenManager.getActivePropertyId()
+        if (propertyId.isNullOrBlank()) return
+
+        _uiState.value = _uiState.value.copy(isLoading = true, errorMessage = null, successMessage = null)
+        viewModelScope.launch {
+            try {
+                val res = RetrofitClient.propertyApi.removeMember(propertyId, userId)
+                if (res.isSuccessful && res.body()?.code == 1000) {
+                    loadData(force = true)
+                    _uiState.value = _uiState.value.copy(
+                        isLoading = false,
+                        successMessage = "Đã xóa thành viên khỏi nhà trọ"
+                    )
+                } else {
+                    _uiState.value = _uiState.value.copy(
+                        isLoading = false,
+                        errorMessage = "Xóa thành viên thất bại: ${res.body()?.message ?: res.code()}"
+                    )
+                }
+            } catch (e: Exception) {
+                _uiState.value = _uiState.value.copy(isLoading = false, errorMessage = "Lỗi: ${e.localizedMessage}")
             }
         }
     }
@@ -157,13 +291,23 @@ class SettingsViewModel : ViewModel() {
         }
     }
 
-    fun saveBankInfo(bankName: String, accountNumber: String) {
-        TokenManager.saveBankInfo(bankName.trim(), accountNumber.trim())
-        _uiState.value = _uiState.value.copy(
-            bankName = bankName.trim(),
-            bankAccount = accountNumber.trim(),
-            successMessage = "Đã lưu thông tin tài khoản ngân hàng"
-        )
+    fun deleteServicePrice(serviceId: String) {
+        val propertyId = TokenManager.getActivePropertyId()
+        if (propertyId.isNullOrBlank()) return
+
+        viewModelScope.launch {
+            try {
+                val res = RetrofitClient.servicePriceApi.delete(propertyId, serviceId)
+                if (res.isSuccessful && res.body()?.code == 1000) {
+                    loadData(force = true)
+                    _uiState.value = _uiState.value.copy(successMessage = "Đã xóa dịch vụ")
+                } else {
+                    _uiState.value = _uiState.value.copy(errorMessage = "Xóa dịch vụ thất bại")
+                }
+            } catch (e: Exception) {
+                _uiState.value = _uiState.value.copy(errorMessage = "Lỗi: ${e.localizedMessage}")
+            }
+        }
     }
 
     fun logout() {
@@ -173,7 +317,6 @@ class SettingsViewModel : ViewModel() {
                 try {
                     RetrofitClient.authApi.logout(LogoutRequest(token))
                 } catch (_: Exception) {
-                    // Tiếp tục xóa session kể cả khi mạng lỗi
                 }
             }
             TokenManager.clearSession()

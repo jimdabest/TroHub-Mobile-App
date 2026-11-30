@@ -57,9 +57,11 @@ fun InvoiceListScreen(
 
     // Nếu đang xem chi tiết hóa đơn, hiển thị InvoiceDetailScreen
     if (selectedInvoiceForDetail != null) {
+        val targetId = selectedInvoiceForDetail!!.realInvoiceId ?: selectedInvoiceForDetail!!.id
         InvoiceDetailScreen(
             invoice = selectedInvoiceForDetail!!,
             backendDetail = uiState.selectedInvoiceDetail,
+            payments = uiState.selectedInvoicePayments,
             bankName = uiState.bankName,
             bankAccount = uiState.bankAccount,
             accountOwner = uiState.accountOwner,
@@ -70,6 +72,15 @@ fun InvoiceListScreen(
             onConfirmPayment = { invoiceId ->
                 viewModel.confirmPayment(invoiceId)
                 selectedInvoiceForDetail = selectedInvoiceForDetail?.copy(isPaid = true)
+            },
+            onAddItem = { desc, qty, price ->
+                viewModel.addInvoiceItem(targetId, desc, qty, price)
+            },
+            onRemoveItem = { itemId ->
+                viewModel.removeInvoiceItem(targetId, itemId)
+            },
+            onVoidPayment = { paymentId ->
+                viewModel.voidPayment(targetId, paymentId)
             }
         )
         return

@@ -99,6 +99,7 @@ data class InvoiceUiState(
 
     // Chi tiết hóa đơn được chọn từ backend
     val selectedInvoiceDetail: InvoiceResponse? = null,
+    val selectedInvoicePayments: List<com.uth.trohub.data.model.PaymentResponse> = emptyList(),
 
     // Biểu giá dịch vụ hiện hành của nhà trọ
     val servicePrices: List<ServicePriceResponse> = emptyList(),
@@ -384,17 +385,89 @@ class InvoiceViewModel : ViewModel() {
         if (!propId.isNullOrBlank() && !realId.startsWith("PENDING-") && !realId.startsWith("INV-")) {
             viewModelScope.launch {
                 try {
-                    val res = RetrofitClient.invoiceApi.get(propId, realId)
-                    if (res.isSuccessful && res.body()?.code == 1000) {
-                        _uiState.value = _uiState.value.copy(selectedInvoiceDetail = res.body()?.result)
-                    }
+                    val detailDeferred = async { RetrofitClient.invoiceApi.get(propId, realId) }
+                    val paymentDeferred = async { RetrofitClient.paymentApi.list(propId, realId) }
+
+                    val res = detailDeferred.await()
+                    val pRes = paymentDeferred.await()
+
+                    val detail = if (res.isSuccessful && res.body()?.code == 1000) res.body()?.result else null
+                    val payments = if (pRes.isSuccessful && pRes.body()?.code == 1000) pRes.body()?.result ?: emptyList() else emptyList()
+
+                    _uiState.value = _uiState.value.copy(
+                        selectedInvoiceDetail = detail,
+                        selectedInvoicePayments = payments
+                    )
                 } catch (_: Exception) {}
             }
         }
     }
 
     fun dismissInvoiceDetail() {
-        _uiState.value = _uiState.value.copy(selectedInvoiceDetail = null)
+        _uiState.value = _uiState.value.copy(selectedInvoiceDetail = null, selectedInvoicePayments = emptyList())
+    }
+
+    fun addInvoiceItem(invoiceId: String, description: String, quantity: Double, unitPrice: Double) {
+        val propId = _uiState.value.selectedProperty?.id ?: TokenManager.getActivePropertyId() ?: return
+        viewModelScope.launch {
+            try {
+                val req = com.uth.trohub.data.model.InvoiceItemRequest(
+                    description = description.trim(),
+                    quantity = quantity,
+                    unitPrice = unitPrice
+                )
+                val res = RetrofitClient.invoiceApi.addItem(propId, invoiceId, req)
+                if (res.isSuccessful && res.body()?.code == 1000) {
+                    _uiState.value = _uiState.value.copy(
+                        selectedInvoiceDetail = res.body()?.result,
+                        successMessage = "Đã thêm khoản phát sinh/giảm giá"
+                    )
+                    loadData(force = true)
+                } else {
+                    _uiState.value = _uiState.value.copy(errorMessage = "Thêm phát sinh thất bại")
+                }
+            } catch (e: Exception) {
+                _uiState.value = _uiState.value.copy(errorMessage = "Lỗi: ${e.localizedMessage}")
+            }
+        }
+    }
+
+    fun removeInvoiceItem(invoiceId: String, itemId: String) {
+        val propId = _uiState.value.selectedProperty?.id ?: TokenManager.getActivePropertyId() ?: return
+        viewModelScope.launch {
+            try {
+                val res = RetrofitClient.invoiceApi.removeItem(propId, invoiceId, itemId)
+                if (res.isSuccessful && res.body()?.code == 1000) {
+                    _uiState.value = _uiState.value.copy(
+                        selectedInvoiceDetail = res.body()?.result,
+                        successMessage = "Đã xóa khoản phát sinh"
+                    )
+                    loadData(force = true)
+                } else {
+                    _uiState.value = _uiState.value.copy(errorMessage = "Không thể xóa khoản này (chỉ xóa được khoản thủ công)")
+                }
+            } catch (e: Exception) {
+                _uiState.value = _uiState.value.copy(errorMessage = "Lỗi: ${e.localizedMessage}")
+            }
+        }
+    }
+
+    fun voidPayment(invoiceId: String, paymentId: String) {
+        val propId = _uiState.value.selectedProperty?.id ?: TokenManager.getActivePropertyId() ?: return
+        viewModelScope.launch {
+            try {
+                val res = RetrofitClient.paymentApi.void(propId, invoiceId, paymentId)
+                if (res.isSuccessful && res.body()?.code == 1000) {
+                    loadInvoiceDetail(invoiceId)
+                    loadData(force = true)
+                    _uiState.value = _uiState.value.copy(successMessage = "Đã hủy giao dịch thanh toán thủ công")
+                } else {
+                    _uiState.value = _uiState.value.copy(errorMessage = "Không thể hủy khoản thanh toán này (hoặc khoản trực tuyến)")
+                }
+            } catch (e: Exception) {
+                _uiState.value = _uiState.value.copy(errorMessage = "Lỗi: ${e.localizedMessage}")
+            }
+        }
     }
 
     /**

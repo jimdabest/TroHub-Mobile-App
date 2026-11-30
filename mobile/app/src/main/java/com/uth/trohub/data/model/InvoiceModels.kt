@@ -64,5 +64,7 @@ data class InvoiceGenerationResponse(
 
 data class InvoiceItemRequest(
     val description: String,
-    val amount: Double
+    val quantity: Double? = 1.0,
+    val unitPrice: Double = 0.0,
+    val amount: Double? = null
 )

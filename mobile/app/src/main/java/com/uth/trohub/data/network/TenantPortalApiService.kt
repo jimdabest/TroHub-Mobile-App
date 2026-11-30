@@ -43,6 +43,12 @@ interface TenantPortalApiService {
         @Body request: OnlinePaymentRequest = OnlinePaymentRequest()
     ): Response<ApiResponse<OnlinePaymentResponse>>
 
+    @POST("tenant-portal/invoices/{invoiceId}/momo/create-url")
+    suspend fun createMomoUrl(
+        @Path("invoiceId") invoiceId: String,
+        @Body request: OnlinePaymentRequest = OnlinePaymentRequest()
+    ): Response<ApiResponse<OnlinePaymentResponse>>
+
     @POST("tenant-portal/link")
     suspend fun link(
         @Body request: LinkTenantRequest
