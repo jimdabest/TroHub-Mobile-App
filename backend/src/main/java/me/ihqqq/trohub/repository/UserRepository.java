@@ -20,6 +20,9 @@ public interface UserRepository extends JpaRepository<User, UUID> {
     Optional<User> findByUsername(String username);
     boolean existsByUsername(String username);
 
+    @Query("select u from User u where (lower(u.username) = lower(:login) or lower(coalesce(u.email, '')) = lower(:login)) and u.deleted = false")
+    Optional<User> findByUsernameOrEmail(@Param("login") String login);
+
     @Modifying
     @Query("""
             update User u

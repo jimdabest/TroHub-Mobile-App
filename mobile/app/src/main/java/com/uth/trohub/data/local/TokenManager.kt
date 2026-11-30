@@ -14,6 +14,9 @@ object TokenManager {
     private const val KEY_BANK_ACCOUNT = "bank_account"
     private const val KEY_ONBOARDING_COMPLETED = "onboarding_completed"
     private const val KEY_USER_MODE = "user_mode"
+    private const val KEY_LAST_USERNAME = "last_username"
+    private const val KEY_GOOGLE_CLIENT_ID = "google_client_id"
+    const val DEFAULT_GOOGLE_CLIENT_ID = "168084367226-bsoofvu2lu3mt8q1iuruksgao5tfc63h.apps.googleusercontent.com"
 
     const val MODE_TENANT = "TENANT"
     const val MODE_LANDLORD = "LANDLORD"
@@ -94,14 +97,36 @@ object TokenManager {
     }
 
     fun getUserMode(): String {
-        return prefs?.getString(KEY_USER_MODE, MODE_TENANT) ?: MODE_TENANT
+        return prefs?.getString(KEY_USER_MODE, MODE_LANDLORD) ?: MODE_LANDLORD
     }
 
     fun setUserMode(mode: String) {
         prefs?.edit()?.putString(KEY_USER_MODE, mode)?.apply()
     }
 
+    fun saveLastUsername(username: String) {
+        prefs?.edit()?.putString(KEY_LAST_USERNAME, username)?.apply()
+    }
+
+    fun getLastUsername(): String? {
+        return prefs?.getString(KEY_LAST_USERNAME, null)
+    }
+
+    fun getGoogleClientId(): String {
+        return prefs?.getString(KEY_GOOGLE_CLIENT_ID, null)?.takeIf { it.isNotBlank() } ?: DEFAULT_GOOGLE_CLIENT_ID
+    }
+
+    fun saveGoogleClientId(clientId: String) {
+        prefs?.edit()?.putString(KEY_GOOGLE_CLIENT_ID, clientId.trim())?.apply()
+    }
+
     fun clearSession() {
-        prefs?.edit()?.clear()?.apply()
+        prefs?.edit()
+            ?.remove(KEY_TOKEN)
+            ?.remove(KEY_ACTIVE_PROPERTY_ID)
+            ?.remove(KEY_ACTIVE_PROPERTY_NAME)
+            ?.remove(KEY_BANK_NAME)
+            ?.remove(KEY_BANK_ACCOUNT)
+            ?.apply()
     }
 }

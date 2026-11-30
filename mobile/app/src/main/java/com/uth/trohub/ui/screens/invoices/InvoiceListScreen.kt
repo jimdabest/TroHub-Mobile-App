@@ -249,6 +249,12 @@ fun InvoiceListScreen(
             onDismiss = { showEditServicePriceSheet = false },
             onSaveServicePrice = { serviceId, name, type, unit, price ->
                 viewModel.updateServicePrice(serviceId, name, type, unit, price)
+            },
+            onAddServicePrice = { name, type, unit, price ->
+                viewModel.addServicePrice(name, type, unit, price)
+            },
+            onDeleteServicePrice = { serviceId ->
+                viewModel.deleteServicePrice(serviceId)
             }
         )
     }
@@ -563,19 +569,34 @@ private fun EditServicePriceBottomSheet(
     servicePrices: List<ServicePriceResponse>,
     formatter: NumberFormat,
     onDismiss: () -> Unit,
-    onSaveServicePrice: (serviceId: String, name: String, type: String, unit: String, price: Double) -> Unit
+    onSaveServicePrice: (serviceId: String, name: String, type: String, unit: String, price: Double) -> Unit,
+    onAddServicePrice: (name: String, type: String, unit: String?, price: Double) -> Unit,
+    onDeleteServicePrice: (serviceId: String) -> Unit
 ) {
-    // Biểu giá mẫu mặc định nếu backend chưa có
-    val displayPrices = if (servicePrices.isNotEmpty()) servicePrices else listOf(
-        ServicePriceResponse("sp-1", "", "Điện sinh hoạt", "ELECTRIC", "kWh", 3500.0, true),
-        ServicePriceResponse("sp-2", "", "Nước sinh hoạt", "WATER", "m³", 20000.0, true),
-        ServicePriceResponse("sp-3", "", "Rác & Vệ sinh", "FIXED", "tháng", 50000.0, true),
-        ServicePriceResponse("sp-4", "", "Wifi Internet", "FIXED", "phòng/tháng", 100000.0, true)
+    var isAddingNew by remember { mutableStateOf(false) }
+    var editingPrice by remember { mutableStateOf<ServicePriceResponse?>(null) }
+    var deletingService by remember { mutableStateOf<ServicePriceResponse?>(null) }
+
+    // State cho Form chỉnh sửa / thêm mới
+    var formName by remember { mutableStateOf("") }
+    var formType by remember { mutableStateOf("ELECTRIC") }
+    var formUnit by remember { mutableStateOf("kWh") }
+    var formPriceStr by remember { mutableStateOf("") }
+
+    val quickTemplates = listOf(
+        Triple("⚡ Điện sinh hoạt", "ELECTRIC", "3500"),
+        Triple("💧 Nước sinh hoạt", "WATER", "20000"),
+        Triple("🗑️ Rác sinh hoạt", "PER_PERSON", "30000"),
+        Triple("📶 Wifi Internet", "FIXED", "100000"),
+        Triple("🛵 Gửi xe máy", "PER_PERSON", "100000")
     )
 
-    var editingPrice by remember { mutableStateOf<ServicePriceResponse?>(null) }
-    var inputPriceStr by remember { mutableStateOf("") }
-    var inputUnit by remember { mutableStateOf("") }
+    val typeOptions = listOf(
+        Triple("ELECTRIC", "⚡ Theo số điện", "kWh"),
+        Triple("WATER", "💧 Theo khối nước", "m³"),
+        Triple("PER_PERSON", "👥 Theo đầu người", "người/tháng"),
+        Triple("FIXED", "🏷️ Cố định phòng", "phòng/tháng")
+    )
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -594,61 +615,43 @@ private fun EditServicePriceBottomSheet(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = "Cài Đặt Biểu Giá Dịch Vụ",
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 18.sp,
-                    color = TextPrimary
-                )
-                IconButton(onClick = onDismiss) {
-                    Icon(Icons.Default.Close, contentDescription = "Đóng")
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        text = "Cài Đặt Biểu Giá Dịch Vụ",
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 18.sp,
+                        color = TextPrimary
+                    )
+                    Text(
+                        text = "Quản lý đơn giá điện, nước, rác, wifi... cho khu trọ.",
+                        fontSize = 12.sp,
+                        color = TextSecondary
+                    )
                 }
-            }
 
-            Text(
-                text = "Chạm vào một dịch vụ để điều chỉnh đơn giá tính toán cho hóa đơn.",
-                fontSize = 12.sp,
-                color = TextSecondary
-            )
-
-            // Danh sách các dịch vụ hiện có
-            displayPrices.forEach { service ->
-                val isEditing = editingPrice?.id == service.id
-                Card(
-                    colors = CardDefaults.cardColors(
-                        containerColor = if (isEditing) LightMint else White
-                    ),
-                    shape = RoundedCornerShape(10.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable {
-                            editingPrice = service
-                            inputPriceStr = service.unitPrice.toLong().toString()
-                            inputUnit = service.unit ?: ""
-                        }
-                ) {
-                    Row(
-                        modifier = Modifier.padding(14.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(Modifier.weight(1f)) {
-                            Text(service.name, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = TextPrimary)
-                            Text("Đơn vị: ${service.unit ?: "Lần"} • Loại: ${service.type}", fontSize = 11.sp, color = TextSecondary)
-                        }
-                        Text(
-                            text = formatter.format(service.unitPrice),
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 15.sp,
-                            color = PrimaryGreen
-                        )
-                        Spacer(Modifier.width(8.dp))
-                        Icon(Icons.Default.Edit, contentDescription = null, tint = PrimaryGreen, modifier = Modifier.size(16.dp))
+                TextButton(
+                    onClick = {
+                        editingPrice = null
+                        formName = ""
+                        formType = "ELECTRIC"
+                        formUnit = "kWh"
+                        formPriceStr = ""
+                        isAddingNew = !isAddingNew
                     }
+                ) {
+                    Icon(
+                        if (isAddingNew) Icons.Default.Close else Icons.Default.Add,
+                        null,
+                        tint = PrimaryGreen,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(Modifier.width(4.dp))
+                    Text(if (isAddingNew) "Đóng" else "Thêm mới", color = PrimaryGreen, fontWeight = FontWeight.Bold)
                 }
             }
 
-            // Khung nhập đơn giá mới khi chọn một dịch vụ
-            if (editingPrice != null) {
+            // Khung Form Thêm mới hoặc Chỉnh sửa dịch vụ
+            if (isAddingNew || editingPrice != null) {
                 Card(
                     colors = CardDefaults.cardColors(containerColor = LightMint.copy(alpha = 0.5f)),
                     shape = RoundedCornerShape(12.dp),
@@ -656,25 +659,91 @@ private fun EditServicePriceBottomSheet(
                 ) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text(
-                            text = "Chỉnh sửa: ${editingPrice!!.name}",
+                            text = if (isAddingNew) "Thêm Dịch Vụ Mới" else "Chỉnh Sửa: ${editingPrice!!.name}",
                             fontWeight = FontWeight.Bold,
-                            fontSize = 14.sp,
+                            fontSize = 15.sp,
                             color = PrimaryGreen
                         )
 
+                        if (isAddingNew) {
+                            Text("Gợi ý nhanh:", fontSize = 11.sp, color = TextSecondary)
+                            Row(
+                                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                quickTemplates.forEach { (tmplName, tmplType, tmplPrice) ->
+                                    Box(
+                                        modifier = Modifier
+                                            .background(White, RoundedCornerShape(12.dp))
+                                            .clickable {
+                                                formName = tmplName.substring(2).trim()
+                                                formType = tmplType
+                                                formPriceStr = tmplPrice
+                                                formUnit = when (tmplType) {
+                                                    "ELECTRIC" -> "kWh"
+                                                    "WATER" -> "m³"
+                                                    "PER_PERSON" -> "người/tháng"
+                                                    else -> "phòng/tháng"
+                                                }
+                                            }
+                                            .padding(horizontal = 8.dp, vertical = 4.dp)
+                                    ) {
+                                        Text(tmplName, fontSize = 11.sp, color = PrimaryGreen, fontWeight = FontWeight.Medium)
+                                    }
+                                }
+                            }
+                        }
+
                         OutlinedTextField(
-                            value = inputPriceStr,
-                            onValueChange = { inputPriceStr = it },
-                            label = { Text("Đơn giá mới (VNĐ)") },
+                            value = formName,
+                            onValueChange = { formName = it },
+                            label = { Text("Tên dịch vụ (*)") },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+
+                        Text("Cách tính phí (*):", fontSize = 12.sp, color = TextSecondary)
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            typeOptions.chunked(2).forEach { rowOptions ->
+                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+                                    rowOptions.forEach { (typeKey, typeLabel, defaultUnit) ->
+                                        val isSelected = formType == typeKey
+                                        Box(
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .background(if (isSelected) PrimaryGreen else White, RoundedCornerShape(8.dp))
+                                                .clickable {
+                                                    formType = typeKey
+                                                    formUnit = defaultUnit
+                                                }
+                                                .padding(vertical = 8.dp, horizontal = 6.dp),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Text(
+                                                typeLabel,
+                                                fontSize = 11.sp,
+                                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+                                                color = if (isSelected) White else PrimaryGreen
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        OutlinedTextField(
+                            value = formPriceStr,
+                            onValueChange = { formPriceStr = it },
+                            label = { Text("Đơn giá (VNĐ) (*)") },
                             singleLine = true,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             modifier = Modifier.fillMaxWidth()
                         )
 
                         OutlinedTextField(
-                            value = inputUnit,
-                            onValueChange = { inputUnit = it },
-                            label = { Text("Đơn vị tính (kWh, m³, tháng...)") },
+                            value = formUnit,
+                            onValueChange = { formUnit = it },
+                            label = { Text("Đơn vị tính (VD: kWh, m³, tháng)") },
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth()
                         )
@@ -682,25 +751,28 @@ private fun EditServicePriceBottomSheet(
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Button(
                                 onClick = {
-                                    val newP = inputPriceStr.toDoubleOrNull() ?: editingPrice!!.unitPrice
-                                    val unitToSave = inputUnit.trim().ifEmpty { editingPrice!!.unit ?: "Lần" }
-                                    onSaveServicePrice(
-                                        editingPrice!!.id,
-                                        editingPrice!!.name,
-                                        editingPrice!!.type,
-                                        unitToSave,
-                                        newP
-                                    )
-                                    editingPrice = null
+                                    val price = formPriceStr.toDoubleOrNull() ?: 0.0
+                                    val unitToSave = formUnit.trim().ifEmpty { "Lần" }
+                                    if (isAddingNew) {
+                                        onAddServicePrice(formName.trim(), formType, unitToSave, price)
+                                        isAddingNew = false
+                                    } else {
+                                        onSaveServicePrice(editingPrice!!.id, formName.trim(), formType, unitToSave, price)
+                                        editingPrice = null
+                                    }
                                 },
+                                enabled = formName.isNotBlank() && (formPriceStr.toDoubleOrNull() ?: -1.0) >= 0,
                                 modifier = Modifier.weight(1f),
                                 colors = ButtonDefaults.buttonColors(containerColor = PrimaryGreen)
                             ) {
-                                Text("Lưu / Cập Nhật")
+                                Text(if (isAddingNew) "Thêm Dịch Vụ" else "Lưu Cập Nhật")
                             }
 
                             OutlinedButton(
-                                onClick = { editingPrice = null },
+                                onClick = {
+                                    isAddingNew = false
+                                    editingPrice = null
+                                },
                                 modifier = Modifier.weight(0.5f)
                             ) {
                                 Text("Hủy")
@@ -710,8 +782,117 @@ private fun EditServicePriceBottomSheet(
                 }
             }
 
+            // Danh sách các dịch vụ hiện có
+            if (servicePrices.isEmpty() && !isAddingNew) {
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = LightMint.copy(alpha = 0.4f)),
+                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(
+                            text = "Chưa có biểu giá dịch vụ nào được thiết lập.\nBấm '+ Thêm mới' phía trên để cài đặt!",
+                            fontSize = 13.sp,
+                            color = TextSecondary,
+                            textAlign = TextAlign.Center
+                        )
+                    }
+                }
+            } else {
+                servicePrices.forEach { service ->
+                    val isCurrentEditing = editingPrice?.id == service.id
+                    val (typeLabel, typeColor) = when (service.type) {
+                        "ELECTRIC" -> Pair("⚡ Điện công tơ", PrimaryGreen)
+                        "WATER" -> Pair("💧 Nước đồng hồ", PrimaryGreen)
+                        "PER_PERSON" -> Pair("👥 Theo đầu người", PrimaryGreen)
+                        "FIXED" -> Pair("🏷️ Cố định phòng", PrimaryGreen)
+                        else -> Pair(service.type, PrimaryGreen)
+                    }
+
+                    Card(
+                        colors = CardDefaults.cardColors(
+                            containerColor = if (isCurrentEditing) LightMint else White
+                        ),
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(14.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(Modifier.weight(1f)) {
+                                Text(service.name, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = TextPrimary)
+                                Spacer(Modifier.height(2.dp))
+                                StatusChip(
+                                    text = typeLabel,
+                                    backgroundColor = LightMint,
+                                    textColor = typeColor
+                                )
+                            }
+                            Column(horizontalAlignment = Alignment.End) {
+                                Text(
+                                    text = formatter.format(service.unitPrice),
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 15.sp,
+                                    color = PrimaryGreen
+                                )
+                                Text("/ ${service.unit ?: "kỳ"}", fontSize = 11.sp, color = TextSecondary)
+                            }
+                            Spacer(Modifier.width(8.dp))
+                            IconButton(
+                                onClick = {
+                                    isAddingNew = false
+                                    editingPrice = service
+                                    formName = service.name
+                                    formType = service.type
+                                    formUnit = service.unit ?: ""
+                                    formPriceStr = service.unitPrice.toLong().toString()
+                                },
+                                modifier = Modifier.size(32.dp)
+                            ) {
+                                Icon(Icons.Default.Edit, contentDescription = "Sửa", tint = PrimaryGreen, modifier = Modifier.size(16.dp))
+                            }
+                            IconButton(
+                                onClick = { deletingService = service },
+                                modifier = Modifier.size(32.dp)
+                            ) {
+                                Icon(Icons.Default.DeleteOutline, contentDescription = "Xóa", tint = AlertRed, modifier = Modifier.size(16.dp))
+                            }
+                        }
+                    }
+                }
+            }
+
             Spacer(Modifier.height(30.dp))
         }
+    }
+
+    if (deletingService != null) {
+        val s = deletingService!!
+        AlertDialog(
+            onDismissRequest = { deletingService = null },
+            title = { Text("Xác nhận xóa dịch vụ", fontWeight = FontWeight.Bold) },
+            text = { Text("Bạn có chắc muốn xóa dịch vụ '${s.name}'? Khoản phí này sẽ không còn xuất hiện trong các hóa đơn tạo sau này.") },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        onDeleteServicePrice(s.id)
+                        deletingService = null
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = AlertRed)
+                ) {
+                    Text("Xóa")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { deletingService = null }) {
+                    Text("Hủy")
+                }
+            }
+        )
     }
 }
 

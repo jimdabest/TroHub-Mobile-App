@@ -580,6 +580,43 @@ class InvoiceViewModel : ViewModel() {
         }
     }
 
+    fun addServicePrice(name: String, type: String, unit: String?, unitPrice: Double) {
+        val propId = _uiState.value.selectedProperty?.id ?: TokenManager.getActivePropertyId() ?: return
+        val resolvedUnit = if (!unit.isNullOrBlank()) unit.trim() else when (type) {
+            "ELECTRIC" -> "kWh"
+            "WATER" -> "m³"
+            "PER_PERSON" -> "người"
+            else -> "tháng"
+        }
+        viewModelScope.launch {
+            try {
+                val req = ServicePriceRequest(name = name.trim(), type = type, unit = resolvedUnit, unitPrice = unitPrice)
+                val res = RetrofitClient.servicePriceApi.create(propId, req)
+                if (res.isSuccessful && res.body()?.code == 1000) {
+                    loadData(force = true)
+                    _uiState.value = _uiState.value.copy(successMessage = "Thêm dịch vụ thành công!")
+                }
+            } catch (e: Exception) {
+                _uiState.value = _uiState.value.copy(errorMessage = "Lỗi: ${e.localizedMessage}")
+            }
+        }
+    }
+
+    fun deleteServicePrice(serviceId: String) {
+        val propId = _uiState.value.selectedProperty?.id ?: TokenManager.getActivePropertyId() ?: return
+        viewModelScope.launch {
+            try {
+                val res = RetrofitClient.servicePriceApi.delete(propId, serviceId)
+                if (res.isSuccessful && res.body()?.code == 1000) {
+                    loadData(force = true)
+                    _uiState.value = _uiState.value.copy(successMessage = "Đã xóa dịch vụ!")
+                }
+            } catch (e: Exception) {
+                _uiState.value = _uiState.value.copy(errorMessage = "Lỗi: ${e.localizedMessage}")
+            }
+        }
+    }
+
     private fun getMockInvoices(period: String, electricPrice: Double, waterPrice: Double): List<InvoiceItemUiModel> {
         return listOf(
             InvoiceItemUiModel(

@@ -2,6 +2,7 @@ package com.uth.trohub.ui.screens.settings
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -50,6 +51,8 @@ fun SettingsScreen(
     var showEditPropertyDialog by remember { mutableStateOf(false) }
     var showAddMemberDialog by remember { mutableStateOf(false) }
     var showAddServiceDialog by remember { mutableStateOf(false) }
+    var editingServicePrice by remember { mutableStateOf<ServicePriceResponse?>(null) }
+    var deletingServicePrice by remember { mutableStateOf<ServicePriceResponse?>(null) }
 
     LaunchedEffect(uiState.isLoggedOut) {
         if (uiState.isLoggedOut) {
@@ -291,7 +294,8 @@ fun SettingsScreen(
                         ServicePriceRow(
                             service = service,
                             formatter = formatter,
-                            onDelete = { viewModel.deleteServicePrice(service.id) }
+                            onEdit = { editingServicePrice = service },
+                            onDelete = { deletingServicePrice = service }
                         )
                         Spacer(Modifier.height(8.dp))
                     }
@@ -397,12 +401,47 @@ fun SettingsScreen(
         )
     }
 
-    if (showAddServiceDialog) {
-        AddServicePriceDialog(
-            onDismiss = { showAddServiceDialog = false },
-            onConfirm = { name, type, unit, price ->
-                viewModel.addServicePrice(name, type, unit, price)
+    if (showAddServiceDialog || editingServicePrice != null) {
+        val targetService = editingServicePrice
+        ServicePriceFormDialog(
+            service = targetService,
+            onDismiss = {
                 showAddServiceDialog = false
+                editingServicePrice = null
+            },
+            onConfirm = { name, type, unit, price, active ->
+                if (targetService != null) {
+                    viewModel.updateServicePrice(targetService.id, name, type, unit, price, active)
+                } else {
+                    viewModel.addServicePrice(name, type, unit, price)
+                }
+                showAddServiceDialog = false
+                editingServicePrice = null
+            }
+        )
+    }
+
+    if (deletingServicePrice != null) {
+        val s = deletingServicePrice!!
+        AlertDialog(
+            onDismissRequest = { deletingServicePrice = null },
+            title = { Text("Xác nhận xóa dịch vụ", fontWeight = FontWeight.Bold) },
+            text = { Text("Bạn có chắc chắn muốn xóa biểu giá '${s.name}'? Thao tác này sẽ không áp dụng khoản phí này cho các hóa đơn mới.") },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        viewModel.deleteServicePrice(s.id)
+                        deletingServicePrice = null
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = AlertRed)
+                ) {
+                    Text("Xóa")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { deletingServicePrice = null }) {
+                    Text("Hủy")
+                }
             }
         )
     }
@@ -462,12 +501,21 @@ private fun MemberRow(
 private fun ServicePriceRow(
     service: ServicePriceResponse,
     formatter: NumberFormat,
+    onEdit: () -> Unit,
     onDelete: () -> Unit
 ) {
     val formattedPrice = try {
         formatter.format(service.unitPrice)
     } catch (_: Exception) {
         "${service.unitPrice} đ"
+    }
+
+    val (typeLabel, typeColor) = when (service.type) {
+        "ELECTRIC" -> Pair("⚡ Điện công tơ", PrimaryGreen)
+        "WATER" -> Pair("💧 Nước đồng hồ", PrimaryGreen)
+        "PER_PERSON" -> Pair("👥 Theo đầu người", PrimaryGreen)
+        "FIXED" -> Pair("🏷️ Cố định phòng", PrimaryGreen)
+        else -> Pair(service.type, PrimaryGreen)
     }
 
     Row(
@@ -487,10 +535,14 @@ private fun ServicePriceRow(
             )
         }
         StatusChip(
-            text = service.type,
+            text = typeLabel,
             backgroundColor = White,
-            textColor = PrimaryGreen
+            textColor = typeColor
         )
+        Spacer(Modifier.width(4.dp))
+        IconButton(onClick = onEdit, modifier = Modifier.size(30.dp)) {
+            Icon(Icons.Default.Edit, contentDescription = "Sửa dịch vụ", tint = PrimaryGreen, modifier = Modifier.size(16.dp))
+        }
         IconButton(onClick = onDelete, modifier = Modifier.size(30.dp)) {
             Icon(Icons.Default.DeleteOutline, contentDescription = "Xóa dịch vụ", tint = AlertRed, modifier = Modifier.size(16.dp))
         }
@@ -699,29 +751,125 @@ private fun EditProfileDialog(
 }
 
 @Composable
-private fun AddServicePriceDialog(
+private fun ServicePriceFormDialog(
+    service: ServicePriceResponse? = null,
     onDismiss: () -> Unit,
-    onConfirm: (name: String, type: String, unit: String?, price: Double) -> Unit
+    onConfirm: (name: String, type: String, unit: String?, price: Double, active: Boolean) -> Unit
 ) {
-    var name by remember { mutableStateOf("") }
-    var unit by remember { mutableStateOf("") }
-    var priceStr by remember { mutableStateOf("") }
-    var selectedType by remember { mutableStateOf("ELECTRIC") }
+    val isEditing = service != null
+    var name by remember { mutableStateOf(service?.name ?: "") }
+    var selectedType by remember { mutableStateOf(service?.type ?: "ELECTRIC") }
+    var unit by remember {
+        mutableStateOf(service?.unit ?: when (selectedType) {
+            "ELECTRIC" -> "kWh"
+            "WATER" -> "m³"
+            "PER_PERSON" -> "người/tháng"
+            else -> "phòng/tháng"
+        })
+    }
+    var priceStr by remember { mutableStateOf(service?.unitPrice?.toLong()?.toString() ?: "") }
+    var active by remember { mutableStateOf(service?.active ?: true) }
 
-    val serviceTypes = listOf("ELECTRIC", "WATER", "FIXED", "PER_PERSON")
+    // Gợi ý dịch vụ phổ biến khi tạo mới
+    val quickTemplates = listOf(
+        Triple("⚡ Điện sinh hoạt", "ELECTRIC", "3500"),
+        Triple("💧 Nước sinh hoạt", "WATER", "20000"),
+        Triple("🗑️ Rác & vệ sinh", "PER_PERSON", "30000"),
+        Triple("📶 Wifi Internet", "FIXED", "100000"),
+        Triple("🛵 Gửi xe máy", "PER_PERSON", "100000"),
+        Triple("🛗 Thang máy", "PER_PERSON", "50000")
+    )
+
+    val typeOptions = listOf(
+        Triple("ELECTRIC", "⚡ Theo số điện", "kWh"),
+        Triple("WATER", "💧 Theo khối nước", "m³"),
+        Triple("PER_PERSON", "👥 Theo đầu người", "người/tháng"),
+        Triple("FIXED", "🏷️ Cố định phòng", "phòng/tháng")
+    )
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Thêm Biểu Giá Dịch Vụ", fontWeight = FontWeight.Bold) },
+        title = {
+            Text(
+                if (isEditing) "Sửa Biểu Giá: ${service!!.name}" else "Thêm Biểu Giá Dịch Vụ Mới",
+                fontWeight = FontWeight.Bold,
+                fontSize = 17.sp
+            )
+        },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                if (!isEditing) {
+                    Text("Gợi ý dịch vụ thông dụng:", fontSize = 11.sp, color = TextSecondary)
+                    Row(
+                        modifier = Modifier.horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        quickTemplates.forEach { (tmplName, tmplType, tmplPrice) ->
+                            Box(
+                                modifier = Modifier
+                                    .background(LightMint, RoundedCornerShape(14.dp))
+                                    .clickable {
+                                        name = tmplName.substring(2).trim()
+                                        selectedType = tmplType
+                                        priceStr = tmplPrice
+                                        unit = when (tmplType) {
+                                            "ELECTRIC" -> "kWh"
+                                            "WATER" -> "m³"
+                                            "PER_PERSON" -> "người/tháng"
+                                            else -> "phòng/tháng"
+                                        }
+                                    }
+                                    .padding(horizontal = 10.dp, vertical = 5.dp)
+                            ) {
+                                Text(tmplName, fontSize = 11.sp, color = PrimaryGreen, fontWeight = FontWeight.Medium)
+                            }
+                        }
+                    }
+                }
+
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it },
-                    label = { Text("Tên dịch vụ (*) (VD: Điện sinh hoạt)") },
+                    label = { Text("Tên dịch vụ (*)") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
+
+                Text("Cách tính phí dịch vụ (*):", fontSize = 12.sp, color = TextSecondary, fontWeight = FontWeight.SemiBold)
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    typeOptions.chunked(2).forEach { rowOptions ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+                            rowOptions.forEach { (typeKey, typeLabel, defaultUnit) ->
+                                val isSelected = selectedType == typeKey
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .background(
+                                            if (isSelected) PrimaryGreen else LightMint,
+                                            RoundedCornerShape(8.dp)
+                                        )
+                                        .clickable {
+                                            selectedType = typeKey
+                                            unit = defaultUnit
+                                        }
+                                        .padding(vertical = 8.dp, horizontal = 6.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        typeLabel,
+                                        fontSize = 11.sp,
+                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+                                        color = if (isSelected) White else PrimaryGreen
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
                 OutlinedTextField(
                     value = priceStr,
                     onValueChange = { priceStr = it },
@@ -730,25 +878,14 @@ private fun AddServicePriceDialog(
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier.fillMaxWidth()
                 )
+
                 OutlinedTextField(
                     value = unit,
                     onValueChange = { unit = it },
-                    label = { Text("Đơn vị tính (VD: kWh, m3, tháng)") },
+                    label = { Text("Đơn vị tính (VD: kWh, m³, người/tháng)") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
-                Text("Loại dịch vụ:", fontSize = 12.sp, color = TextSecondary)
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    serviceTypes.forEach { type ->
-                        val isSelected = selectedType == type
-                        StatusChip(
-                            text = type,
-                            backgroundColor = if (isSelected) PrimaryGreen else LightMint,
-                            textColor = if (isSelected) White else PrimaryGreen,
-                            modifier = Modifier.clickable { selectedType = type }
-                        )
-                    }
-                }
             }
         },
         confirmButton = {
@@ -756,12 +893,12 @@ private fun AddServicePriceDialog(
             Button(
                 onClick = {
                     if (name.isNotBlank() && priceVal != null && priceVal >= 0) {
-                        onConfirm(name.trim(), selectedType, unit.trim().ifEmpty { null }, priceVal)
+                        onConfirm(name.trim(), selectedType, unit.trim().ifEmpty { null }, priceVal, active)
                     }
                 },
                 enabled = name.isNotBlank() && priceVal != null && priceVal >= 0
             ) {
-                Text("Thêm")
+                Text(if (isEditing) "Lưu thay đổi" else "Thêm")
             }
         },
         dismissButton = {

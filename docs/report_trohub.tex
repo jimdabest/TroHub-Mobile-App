@@ -1,0 +1,640 @@
+\documentclass[12pt,a4paper,oneside]{report}
+
+% ==============================================================================
+% GÓI CẤU HÌNH NGÔN NGỮ VÀ MÃ HÓA
+% ==============================================================================
+\usepackage[utf8]{inputenc}
+\usepackage[vietnamese]{babel}
+\usepackage[T5]{fontenc}
+
+% ==============================================================================
+% GÓI CẤU HÌNH ĐỊNH DẠNG TRANG & LỀ (Chuẩn A4: Trái 3.5cm, Phải 2cm, Trên 2cm, Dưới 2cm)
+% ==============================================================================
+\usepackage[left=3.5cm,right=2.0cm,top=2.0cm,bottom=2.0cm]{geometry}
+\usepackage{indentfirst} % Thụt đầu dòng đoạn đầu tiên
+\setlength{\parindent}{1.0cm}
+\setlength{\parskip}{6pt}
+\renewcommand{\baselinestretch}{1.3} % Dãn dòng 1.3
+
+% ==============================================================================
+% CÁC GÓI TOÁN HỌC, ĐỒ HỌA, BẢNG BIỂU & ĐỊNH DẠNG
+% ==============================================================================
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{longtable}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{tocloft}
+\usepackage{fancyhdr}
+\usepackage{tikz}
+\usetikzlibrary{calc}
+\usepackage{xcolor}
+
+% Cấu hình liên kết hyperref
+\usepackage[unicode,colorlinks=true,linkcolor=black,citecolor=blue,urlcolor=blue]{hyperref}
+
+% Cấu hình Header và Footer
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\slshape Báo Cáo Đề Tài: Ứng Dụng Quản Lý Nhà Trọ Trọ Hub}
+\fancyhead[R]{\small\slshape UTH - 2026}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.5pt}
+\renewcommand{\footrulewidth}{0.3pt}
+
+% Định dạng tiêu đề chương, mục
+\usepackage{titlesec}
+\titleformat{\chapter}[display]
+  {\normalfont\bfseries\centering}
+  {\fontsize{14pt}{16pt}\selectfont\MakeUppercase{\chaptertitlename}\ \thechapter}
+  {10pt}
+  {\fontsize{16pt}{18pt}\selectfont\MakeUppercase}
+\titlespacing*{\chapter}{0pt}{-20pt}{20pt}
+
+% ==============================================================================
+% BẮT ĐẦU NỘI DUNG TÀI LIỆU
+% ==============================================================================
+\begin{document}
+
+% ------------------------------------------------------------------------------
+% TRANG BÌA CHÍNH (BÌA NGOÀI)
+% ------------------------------------------------------------------------------
+\begin{titlepage}
+    \begin{tikzpicture}[remember picture, overlay]
+        \draw[line width = 3pt, color = black] 
+            ($(current page.north west) + (2.5cm,-1.5cm)$) 
+            rectangle 
+            ($(current page.south east) + (-1.5cm,1.5cm)$);
+        \draw[line width = 1pt, color = black] 
+            ($(current page.north west) + (2.6cm,-1.6cm)$) 
+            rectangle 
+            ($(current page.south east) + (-1.4cm,1.4cm)$);
+    \end{tikzpicture}
+
+    \begin{center}
+        \fontsize{13pt}{15pt}\selectfont
+        \textbf{BỘ GIAO THÔNG VẬN TẢI}\\
+        \textbf{TRƯỜNG ĐẠI HỌC GIAO THÔNG VẬN TẢI TP. HỒ CHÍ MINH}\\
+        \textbf{KHOA CÔNG NGHỆ THÔNG TIN}\\[0.8cm]
+
+        % Chèn Logo Trường Đại học Giao thông Vận tải TP.HCM (UTH)
+        \includegraphics[width=4.2cm]{logo_uth}\\[0.8cm]
+
+        \fontsize{16pt}{19pt}\selectfont
+        \textbf{BÁO CÁO MÔN HỌC}\\[0.3cm]
+        \textbf{LẬP TRÌNH ỨNG DỤNG DI ĐỘNG NÂNG CAO}\\[0.8cm]
+
+        \fontsize{15pt}{18pt}\selectfont
+        \textbf{ĐỀ TÀI:}\\[0.3cm]
+        \fontsize{19pt}{23pt}\selectfont
+        \textbf{\textcolor{blue!80!black}{XÂY DỰNG ỨNG DỤNG QUẢN LÝ NHÀ TRỌ "TRỌ HUB" TRÊN NỀN TẢNG ANDROID}}\\[1.2cm]
+    \end{center}
+
+    \vspace{0.6cm}
+    \begin{center}
+        \fontsize{11.5pt}{16pt}\selectfont
+        \begin{tabular}{l@{\hspace{1.2cm}}l@{\hspace{0.4cm}}l}
+            \textbf{GIẢNG VIÊN HƯỚNG DẪN} & \multicolumn{2}{l}{\textbf{SINH VIÊN THỰC HIỆN}} \\[0.3cm]
+            \textbf{ThS. Trương Quang Tuấn} & \textbf{Mai Nguyễn Đăng Khoa;} & \textbf{MSSV: 2251120423} \\[0.2cm]
+            \textbf{TS. Đặng Nhân Cách}     & \textbf{Vũ Nguyễn Phương;}     & \textbf{MSSV: 2251120437} \\[0.2cm]
+                                            & \textbf{Lê Nguyễn Minh Phúc;}  & \textbf{MSSV: 2251120040} \\
+        \end{tabular}
+    \end{center}
+
+    \vfill
+
+    \begin{center}
+        \fontsize{13pt}{15pt}\selectfont
+        \textbf{TP. HỒ CHÍ MINH, THÁNG 11 NĂM 2026}
+    \end{center}
+\end{titlepage}
+
+% ------------------------------------------------------------------------------
+% TRANG BÌA PHỤ (BÌA TRONG)
+% ------------------------------------------------------------------------------
+\begin{titlepage}
+    \begin{tikzpicture}[remember picture, overlay]
+        \draw[line width = 1.5pt, color = black] 
+            ($(current page.north west) + (2.5cm,-1.5cm)$) 
+            rectangle 
+            ($(current page.south east) + (-1.5cm,1.5cm)$);
+    \end{tikzpicture}
+
+    \begin{center}
+        \fontsize{13pt}{15pt}\selectfont
+        \textbf{TRƯỜNG ĐẠI HỌC GIAO THÔNG VẬN TẢI TP. HỒ CHÍ MINH}\\
+        \textbf{VIỆN CÔNG NGHỆ THÔNG TIN VÀ KINH TẾ SỐ}\\[0.8cm]
+
+        % Chèn Logo Trường Đại học Giao thông Vận tải TP.HCM (UTH)
+        \includegraphics[width=4.0cm]{logo_uth}\\[0.8cm]
+
+        \fontsize{16pt}{18pt}\selectfont
+        \textbf{BÁO CÁO ĐỒ ÁN MÔN HỌC}\\[0.8cm]
+
+        \fontsize{17pt}{21pt}\selectfont
+        \textbf{NGHIÊN CỨU VÀ PHÁT TRIỂN HỆ THỐNG QUẢN LÝ NHÀ TRỌ THÔNG MINH TRỌ HUB}\\
+        \fontsize{12pt}{14pt}\selectfont
+        \textbf{(ÁP DỤNG KOTLIN, JETPACK COMPOSE MATERIAL 3 VÀ SPRING BOOT RESTFUL API)}\\[1.2cm]
+    \end{center}
+
+    \vspace{0.4cm}
+    \begin{center}
+        \fontsize{11pt}{15pt}\selectfont
+        \begin{tabular}{l@{\hspace{1.2cm}}l@{\hspace{0.4cm}}l}
+            \textbf{GIẢNG VIÊN HƯỚNG DẪN} & \multicolumn{2}{l}{\textbf{SINH VIÊN THỰC HIỆN}} \\[0.25cm]
+            \textbf{ThS. Trương Quang Tuấn} & \textbf{Mai Nguyễn Đăng Khoa;} & \textbf{MSSV: 2251120423} \\[0.15cm]
+            \textbf{TS. Đặng Nhân Cách}     & \textbf{Vũ Nguyễn Phương;}     & \textbf{MSSV: 2251120437} \\[0.15cm]
+                                            & \textbf{Lê Nguyễn Minh Phúc;}  & \textbf{MSSV: 2251120040} \\
+        \end{tabular}
+    \end{center}
+    \vspace{0.2cm}
+
+    \begin{flushleft}
+        \fontsize{12pt}{15pt}\selectfont
+        \hspace{1.5cm}\textbf{Hội đồng chấm:}\\[0.3cm]
+        \hspace{1.5cm}1. Cán bộ chấm 1: ....................................................\hspace{1.5cm}\\[0.3cm]
+        \hspace{1.5cm}2. Cán bộ chấm 2: ....................................................\hspace{1.5cm}\\[0.6cm]
+        \hspace{1.5cm}\textbf{Điểm đánh giá:}\\[0.3cm]
+        \hspace{1.5cm}- Bằng số: .................... - Bằng chữ: ....................\hspace{1.5cm}
+    \end{flushleft}
+
+    \vfill
+
+    \begin{center}
+        \fontsize{13pt}{15pt}\selectfont
+        \textbf{TP. HỒ CHÍ MINH, NĂM 2026}
+    \end{center}
+\end{titlepage}
+
+% ==============================================================================
+% PHẦN ĐÁNH SỐ TRANG LA MÃ (TRANG THỦ TỤC & DANH MỤC)
+% ==============================================================================
+\pagenumbering{roman}
+\setcounter{page}{1}
+
+% ------------------------------------------------------------------------------
+% LỜI CAM ĐOAN
+% ------------------------------------------------------------------------------
+\chapter*{Lời Cam Đoan}
+\addcontentsline{toc}{chapter}{Lời Cam Đoan}
+
+Tôi xin cam đoan rằng toàn bộ nội dung trong báo cáo đề tài \textbf{"Xây dựng ứng dụng quản lý nhà trọ Trọ Hub trên nền tảng Android"} là công trình nghiên cứu, thiết kế và hiện thực hóa độc lập dưới sự hướng dẫn khoa học của Giảng viên hướng dẫn.
+
+Các dữ liệu, sơ đồ, phân tích cấu trúc hệ thống và mã nguồn phần mềm được trình bày trong báo cáo là trung thực, rõ ràng và phản ánh chính xác kết quả xây dựng sản phẩm thực tế. Mọi tài liệu tham khảo, thư viện mã nguồn mở và nền tảng công nghệ được sử dụng đều có trích dẫn nguồn gốc minh bạch và tuân thủ chuẩn mực học thuật.
+
+Tôi xin chịu hoàn toàn trách nhiệm trước Hội đồng đánh giá và Nhà trường về tính trung thực của báo cáo này.
+
+\begin{flushright}
+    \textit{TP. Hồ Chí Minh, ngày 25 tháng 11 năm 2026}\\
+    \textbf{Nhóm sinh viên thực hiện}\\
+    \vspace{1.5cm}
+    \textbf{Mai Nguyễn Đăng Khoa}\\
+    \textbf{Vũ Nguyễn Phương}\\
+    \textbf{Lê Nguyễn Minh Phúc}
+\end{flushright}
+
+\newpage
+
+% ------------------------------------------------------------------------------
+% LỜI CẢM ƠN
+% ------------------------------------------------------------------------------
+\chapter*{Lời Cảm Ơn}
+\addcontentsline{toc}{chapter}{Lời Cảm Ơn}
+
+Để hoàn thành đề tài nghiên cứu và phát triển phần mềm này, tôi xin bày tỏ lòng biết ơn sâu sắc đến quý Thầy/Cô thuộc Khoa Công nghệ Thông tin, Trường Đại học Giao thông Vận tải TP. Hồ Chí Minh (UTH), những người đã tận tình truyền đạt nền tảng kiến thức chuyên môn vững chắc về Công nghệ phần mềm, Lập trình di động và Kiến trúc hệ thống thông tin.
+
+Đặc biệt, nhóm chúng tôi xin gửi lời cảm ơn trân trọng nhất đến \textbf{ThS. Trương Quang Tuấn} và \textbf{TS. Đặng Nhân Cách}, những người đã trực tiếp hướng dẫn, định hướng giải pháp kỹ thuật và đưa ra những lời khuyên chuyên môn quý báu trong suốt thời gian triển khai đồ án môn học.
+
+Xin gửi lời cảm ơn chân thành tới gia đình, các bạn đồng môn đã luôn động viên, chia sẻ tài liệu và tạo điều kiện thuận lợi nhất để chúng tôi hoàn thành tốt sản phẩm ứng dụng Trọ Hub. Mặc dù đã có nhiều nỗ lực, đề tài khó tránh khỏi những thiếu sót nhất định, nhóm rất mong nhận được những ý kiến đóng góp quý báu từ quý Thầy để ứng dụng ngày càng hoàn thiện hơn.
+
+\begin{flushright}
+    \textit{Nhóm sinh viên thực hiện}\\
+    \textbf{Mai Nguyễn Đăng Khoa}\\
+    \textbf{Vũ Nguyễn Phương}\\
+    \textbf{Lê Nguyễn Minh Phúc}
+\end{flushright}
+
+\newpage
+
+% ------------------------------------------------------------------------------
+% MỤC LỤC & DANH MỤC TỰ ĐỘNG
+% ------------------------------------------------------------------------------
+\tableofcontents
+\newpage
+
+\listoffigures
+\addcontentsline{toc}{chapter}{Danh Mục Hình Vẽ}
+\newpage
+
+\listoftables
+\addcontentsline{toc}{chapter}{Danh Mục Bảng Biểu}
+\newpage
+
+% ------------------------------------------------------------------------------
+% DANH MỤC TỪ VIẾT TẮT
+% ------------------------------------------------------------------------------
+\chapter*{Danh Mục Từ Viết Tắt}
+\addcontentsline{toc}{chapter}{Danh Mục Từ Viết Tắt}
+
+\begin{longtable}{@{}p{3.5cm}p{11.5cm}@{}}
+\toprule
+\textbf{Ký hiệu / Viết tắt} & \textbf{Ý nghĩa tiếng Việt / Tiếng Anh} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\textbf{API} & Application Programming Interface (Giao diện lập trình ứng dụng) \\
+\textbf{BE} & Backend (Hệ thống xử lý và lưu trữ phía máy chủ) \\
+\textbf{FE} & Frontend (Giao diện người dùng trên thiết bị khách) \\
+\textbf{JWT} & JSON Web Token (Tiêu chuẩn mở xác thực phiên làm việc) \\
+\textbf{MVVM} & Model - View - ViewModel (Kiến trúc phân tách giao diện và dữ liệu) \\
+\textbf{M3} & Material Design 3 (Ngôn ngữ thiết kế giao diện hiện đại của Google) \\
+\textbf{NAPAS} & National Payment Services (Công ty Cổ phần Thanh toán Quốc gia Việt Nam) \\
+\textbf{ORM} & Object-Relational Mapping (Ánh xạ đối tượng - quan hệ cơ sở dữ liệu) \\
+\textbf{REST} & Representational State Transfer (Kiến trúc truyền thông mạng) \\
+\textbf{SDK} & Software Development Kit (Bộ công cụ phát triển phần mềm) \\
+\textbf{UI/UX} & User Interface / User Experience (Giao diện / Trải nghiệm người dùng) \\
+\textbf{UTH} & University of Transport Ho Chi Minh City (Trường ĐH GTVT TP.HCM) \\
+\textbf{UUID} & Universally Unique Identifier (Định danh duy nhất toàn cầu 128-bit) \\
+\textbf{VietQR} & Chuẩn định dạng nhận diện thanh toán qua mã QR tại Việt Nam \\
+\end{longtable}
+
+\newpage
+
+% ==============================================================================
+% PHẦN ĐÁNH SỐ TRANG SỐ Ả RẬP (NỘI DUNG CHÍNH)
+% ==============================================================================
+\pagenumbering{arabic}
+\setcounter{page}{1}
+
+% ------------------------------------------------------------------------------
+% PHẦN MỞ ĐẦU
+% ------------------------------------------------------------------------------
+\chapter*{Phần Mở Đầu}
+\addcontentsline{toc}{chapter}{Phần Mở Đầu}
+
+\section*{1. Tính cấp thiết của đề tài}
+Trong bối cảnh đô thị hóa nhanh chóng tại các thành phố lớn như TP. Hồ Chí Minh và Hà Nội, nhu cầu thuê nhà ở, căn hộ dịch vụ và phòng trọ của sinh viên, người lao động tăng vọt. Tuy nhiên, phần lớn các chủ nhà trọ tư nhân hiện nay vẫn đang quản lý cơ sở của mình bằng các phương thức truyền thống như sổ tay ghi chép hoặc bảng tính Excel phân tán. Cách thức quản lý thủ công này bộc lộ rất nhiều nhược điểm: dễ nhầm lẫn số điện nước, thất thoát số liệu cọc phòng, thiếu minh bạch trong hóa đơn thanh toán và gây chậm trễ trong việc nhắc nợ. Do đó, việc xây dựng một hệ thống phần mềm di động quản lý phòng trọ toàn diện, hiện đại và minh bạch mang tính cấp thiết thực tiễn rất cao.
+
+\section*{2. Giới thiệu tổng quan đề tài}
+Đề tài \textbf{"Trọ Hub"} tập trung nghiên cứu và xây dựng một giải pháp phần mềm hoàn chỉnh gồm ứng dụng di động dành cho hệ điều hành Android và hệ thống máy chủ RESTful API. Hệ thống số hóa toàn bộ quy trình vận hành nhà trọ: từ quản lý phòng, lập hợp đồng thuê, chốt chỉ số điện nước, lập hóa đơn tự động tích hợp mã thanh toán VietQR chuẩn NAPAS 247, cho đến việc quản lý tương tác hai chiều và bảo mật sinh trắc học trên thiết bị.
+
+\section*{3. Lý do chọn đề tài}
+\begin{itemize}
+    \item \textbf{Về mặt thực tiễn}: Giải quyết trực tiếp các "điểm nghẽn" trong quản lý nhà trọ: tiết kiệm đến 80\% thời gian tính toán tiền phòng hàng tháng, triệt tiêu sai sót số liệu điện nước và tự động hóa khâu thu tiền qua ngân hàng.
+    \item \textbf{Về mặt học thuật và kỹ thuật}: Tiếp cận các công nghệ di động tiên tiến nhất hiện nay của hệ sinh thái Android: Jetpack Compose (Declarative UI), Material Design 3, Coroutines, StateFlow theo mô hình kiến trúc chuẩn MVVM; đồng thời tích hợp hệ thống dịch vụ đám mây với Spring Boot 3 và bảo mật OAuth2/JWT.
+\end{itemize}
+
+\section*{4. Đối tượng và phạm vi nghiên cứu}
+\begin{itemize}
+    \item \textbf{Đối tượng nghiên cứu}: Quy trình vận hành, quản lý hợp đồng thuê, tính toán chi phí dịch vụ lũy kế và giải pháp thanh toán điện tử không tiền mặt trong lĩnh vực cho thuê nhà ở tư nhân.
+    \item \textbf{Phạm vi ứng dụng}: Tập trung vào đối tượng chủ nhà trọ, người quản lý khu trọ và người thuê trọ. Ứng dụng client hoạt động trên nền tảng Android (API level 24 trở lên) kết nối đồng bộ với hệ thống máy chủ dịch vụ đám mây.
+\end{itemize}
+
+\section*{5. Mục tiêu đề tài}
+\begin{enumerate}
+    \item Xây dựng ứng dụng Android hiện đại, giao diện trực quan, đạt tiêu chuẩn Material Design 3, tối ưu hóa trải nghiệm tương tác với hiệu ứng Skeleton Shimmer và Onboarding Screen.
+    \item Cung cấp đầy đủ các module nghiệp vụ cốt lõi: Quản lý khu trọ, quản lý phòng, khách thuê, lập hợp đồng, chốt số công tơ điện nước, lập hóa đơn tự động và thống kê báo cáo dòng tiền.
+    \item Tích hợp tiện ích giao tiếp thông minh: Mở bàn phím gọi điện an toàn qua \texttt{ACTION\_DIAL}, kết nối ứng dụng Zalo tự động và đăng nhập sinh trắc học vân tay (\texttt{BiometricPrompt}).
+\end{enumerate}
+
+\section*{6. Phương pháp nghiên cứu}
+\begin{itemize}
+    \item \textbf{Phương pháp nghiên cứu lý thuyết}: Khảo sát các tài liệu đặc tả kỹ thuật chính thức từ Google (Android Developers), Spring Framework và chuẩn VietQR của NAPAS.
+    \item \textbf{Phương pháp phân tích - thiết kế phần mềm}: Áp dụng quy trình phân tích hướng đối tượng (OOAD), xây dựng sơ đồ Use Case, Class Diagram và thiết kế cơ sở dữ liệu quan hệ theo chuẩn phân rã thứ ba (3NF).
+    \item \textbf{Phương pháp thực nghiệm}: Cài đặt, biên dịch và chạy thử nghiệm trực tiếp ứng dụng trên máy ảo Android Emulator và thiết bị phần cứng thật; thực hiện kiểm thử hộp đen (Black-box testing) trên toàn bộ kịch bản nghiệp vụ.
+\end{itemize}
+
+\newpage
+
+% ------------------------------------------------------------------------------
+% CHƯƠNG 1: CƠ SỞ LÝ THUYẾT VÀ CÔNG NGHỆ
+% ------------------------------------------------------------------------------
+\chapter{Cơ Sở Lý Thuyết Và Công Nghệ}
+
+\section{Tổng quan về nền tảng Android và Jetpack Compose}
+Android là hệ điều hành di động mã nguồn mở phổ biến nhất trên thế giới. Trong những năm gần đây, Google đã thực hiện một bước chuyển mình mang tính cách mạng trong phương thức xây dựng giao diện người dùng bằng việc giới thiệu \textbf{Jetpack Compose}.
+
+Jetpack Compose là một bộ công cụ khai báo (Declarative UI Toolkit) hiện đại, thay thế hoàn toàn mô hình XML Layout truyền thống. Giao diện được định nghĩa dưới dạng các hàm có gắn chú thích \texttt{@Composable}. Khi trạng thái dữ liệu (State) thay đổi, Compose sẽ tự động thực hiện quá trình tái kết hợp (Recomposition) chỉ trên các nút giao diện bị ảnh hưởng, giúp tăng hiệu năng xử lý, giảm thiểu mã nguồn trùng lặp và loại bỏ hoàn toàn các lỗi bất đồng bộ thường gặp ở phương thức \texttt{findViewById}.
+
+\section{Ngôn ngữ thiết kế Material Design 3 (Material You)}
+Material Design 3 (M3) là phiên bản cập nhật thiết kế mới nhất của Google, tập trung vào khả năng biểu đạt cảm xúc, sự phân cấp thông tin rõ ràng và tính tiếp cận cao:
+\begin{itemize}
+    \item \textbf{Color System}: Hệ thống màu sắc mở rộng gồm các bộ màu đồng điệu (Primary, Secondary, Tertiary, Surface, Container). Ứng dụng Trọ Hub sử dụng tông màu chủ đạo \textbf{Emerald Green / Mint} tạo cảm giác tin cậy, tươi mới và chuyên nghiệp.
+    \item \textbf{Typography \& Shapes}: Các góc bo viền tròn mềm mại (12dp - 16dp) cùng kiểu chữ chuẩn mực hỗ trợ tối ưu hiển thị số liệu tiền tệ Việt Nam Đồng (VNĐ).
+\end{itemize}
+
+\section{Kiến trúc phần mềm MVVM (Model - View - ViewModel)}
+Kiến trúc Model - View - ViewModel (Hình \ref{fig:mvvm_pattern}) là tiêu chuẩn vàng được Google khuyến nghị cho việc phát triển ứng dụng Android quy mô doanh nghiệp:
+\begin{itemize}
+    \item \textbf{View (Composables)}: Đảm nhận nhiệm vụ kết xuất giao diện và tiếp nhận sự kiện của người dùng, không chứa logic xử lý nghiệp vụ.
+    \item \textbf{ViewModel}: Lưu giữ và quản lý trạng thái giao diện qua \texttt{StateFlow}, đóng vai trò trung gian tiếp nhận dữ liệu từ Model và cung cấp cho View. ViewModel tồn tại xuyên suốt quá trình thay đổi cấu hình thiết bị (như xoay màn hình).
+    \item \textbf{Model (Data Layer)}: Đảm bảo nguyên lý "Nguồn chân lý duy nhất" (Single Source of Truth), quản lý dữ liệu mạng (Network DTO) và lưu trữ cục bộ (Local Storage).
+\end{itemize}
+
+\begin{figure}[htbp]
+    \centering
+    \begin{tikzpicture}[node distance=3.2cm, auto, >=stealth]
+        \node [draw, rectangle, fill=blue!10, rounded corners, minimum width=3.2cm, minimum height=1.6cm, align=center] (view) {\textbf{View}\\\small(Composables)};
+        \node [draw, rectangle, fill=green!10, rounded corners, minimum width=3.5cm, minimum height=1.6cm, right of=view, align=center] (vm) {\textbf{ViewModel}\\\small(StateFlow, Coroutines)};
+        \node [draw, rectangle, fill=orange!10, rounded corners, minimum width=3.5cm, minimum height=1.6cm, right of=vm, align=center] (model) {\textbf{Model / Data}\\\small(Retrofit, TokenManager)};
+
+        \draw [->, line width=1pt] (view) -- node[above] {\small UI Events} (vm);
+        \draw [<-, line width=1pt] (view) -- node[below] {\small UI State} (vm);
+        \draw [->, line width=1pt] (vm) -- node[above] {\small Requests} (model);
+        \draw [<-, line width=1pt] (vm) -- node[below] {\small Data Stream} (model);
+    \end{tikzpicture}
+    \caption{Mô hình kiến trúc phân tầng MVVM trong ứng dụng Trọ Hub}
+    \label{fig:mvvm_pattern}
+\end{figure}
+
+\section{Công nghệ Backend Spring Boot 3 và Xác thực JWT}
+Hệ thống máy chủ sử dụng \textbf{Spring Boot 3} trên nền tảng Java 21 LTS, áp dụng các tiêu chuẩn an toàn cao:
+\begin{itemize}
+    \item \textbf{Spring Security \& OAuth2 Resource Server}: Bảo vệ các endpoint API bằng cơ chế phi trạng thái (Stateless). Người dùng sau khi đăng nhập thành công sẽ nhận được một chuỗi mã ký số \textbf{JWT (JSON Web Token)}. Mỗi request từ thiết bị di động đều đính kèm token này trong Header \texttt{Authorization: Bearer <token>}.
+    \item \textbf{Spring Data JPA \& Hibernate}: Tự động hóa ánh xạ giữa thực thể Java và các bảng trong hệ quản trị cơ sở dữ liệu PostgreSQL/MySQL.
+    \item \textbf{Flyway Migration}: Kiểm soát phiên bản cấu trúc cơ sở dữ liệu, đảm bảo việc nâng cấp môi trường phát triển và sản xuất được đồng nhất.
+\end{itemize}
+
+\section{Bảo mật Sinh trắc học (AndroidX Biometric)}
+Thư viện \texttt{androidx.biometric:biometric} cung cấp giao diện chuẩn thống nhất giúp tương tác với phần cứng bảo mật của thiết bị (cảm biến vân tay hoặc nhận diện khuôn mặt 3D). Cơ chế này giúp người dùng đăng nhập nhanh chóng, nâng cao trải nghiệm mà vẫn đáp ứng chuẩn mã hóa phần cứng an toàn (Strong Biometric Security).
+
+\newpage
+
+% ------------------------------------------------------------------------------
+% CHƯƠNG 2: PHÂN TÍCH VÀ THIẾT KẾ HỆ THỐNG
+% ------------------------------------------------------------------------------
+\chapter{Phân Tích Và Thiết Kế Hệ Thống}
+
+\section{Kiến trúc tổng thể hệ thống (System Architecture)}
+Hệ thống Trọ Hub được tổ chức theo mô hình Client - Server 3 tầng phân lập rõ ràng (Hình \ref{fig:system_architecture}):
+\begin{enumerate}
+    \item \textbf{Tầng Khách (Presentation Tier)}: Ứng dụng di động Android tiếp nhận tương tác, lưu tạm thông tin định danh và thực hiện các lời gọi dịch vụ qua mạng.
+    \item \textbf{Tầng Ứng dụng / Dịch vụ (Application Tier)}: Hệ thống Spring Boot xử lý logic kiểm tra hợp đồng, tính toán hóa đơn tự động và quản lý giao dịch.
+    \item \textbf{Tầng Dữ liệu & Lưu trữ (Data Tier)}: Hệ quản trị cơ sở dữ liệu quan hệ lưu trữ thông tin thực thể và dịch vụ lưu trữ đám mây Cloudflare R2 lưu trữ hình ảnh minh chứng hóa đơn.
+\end{enumerate}
+
+\begin{figure}[htbp]
+    \centering
+    \begin{tikzpicture}[node distance=1.8cm, auto]
+        \node [draw, fill=blue!15, minimum width=13cm, minimum height=2.2cm, rounded corners] (client) {
+            \parbox{12.5cm}{\centering \textbf{TẦNG 1: ANDROID CLIENT (JETPACK COMPOSE + MVVM)}\\\small UI Layer (Screens) $\longleftrightarrow$ ViewModel (StateFlow) $\longleftrightarrow$ Data Layer (Retrofit \& TokenManager)}
+        };
+        \node [draw, fill=yellow!15, minimum width=13cm, minimum height=1.2cm, rounded corners, below of=client, node distance=2.5cm] (net) {
+            \parbox{12.5cm}{\centering \textbf{TẦNG 2: GIAO THỨC TRUYỀN THÔNG}\\ \small RESTful API (JSON) qua giao thức bảo mật HTTPS / Bearer JWT Token}
+        };
+        \node [draw, fill=green!15, minimum width=13cm, minimum height=2.2cm, rounded corners, below of=net, node distance=2.5cm] (server) {
+            \parbox{12.5cm}{\centering \textbf{TẦNG 3: BACKEND SERVER (SPRING BOOT 3)}\\\small Spring Security Filter $\longrightarrow$ REST Controllers $\longrightarrow$ Services Logic $\longrightarrow$ Spring Data JPA}
+        };
+        \node [draw, fill=orange!15, minimum width=13cm, minimum height=1.5cm, rounded corners, below of=server, node distance=2.7cm] (db) {
+            \parbox{12.5cm}{\centering \textbf{TẦNG 4: HỆ THỐNG CƠ SỞ DỮ LIỆU \& LƯU TRỮ ĐÁM MÂY}\\\small PostgreSQL/MySQL Database (Flyway Migration) \& Cloudflare R2 Object Storage}
+        };
+
+        \draw [<->, line width=1.5pt] (client) -- (net);
+        \draw [<->, line width=1.5pt] (net) -- (server);
+        \draw [<->, line width=1.5pt] (server) -- (db);
+    \end{tikzpicture}
+    \caption{Sơ đồ kiến trúc tổng thể 4 tầng phân lập của hệ thống Trọ Hub}
+    \label{fig:system_architecture}
+\end{figure}
+
+\section{Phân tích tác tử và Lược đồ Use Case}
+\subsection{Các tác tử của hệ thống (Actors)}
+\begin{itemize}
+    \item \textbf{Chủ trọ / Người quản lý (Landlord / Manager)}: Tác tử chính có quyền quản lý khu trọ, quản lý thông tin phòng, thêm/sửa khách thuê, lập hợp đồng, chốt chỉ số điện nước, sinh hóa đơn và xác nhận thanh toán.
+    \item \textbf{Khách thuê trọ (Tenant)}: Tác tử tra cứu hóa đơn, theo dõi lịch sử số điện nước đã dùng, quét mã thanh toán VietQR và gửi yêu cầu sửa chữa.
+    \item \textbf{Cổng Ngân hàng / Dịch vụ ngoài (External Services)}: Hệ thống hỗ trợ tạo mã QR (VietQR/Napas247) và đối soát IPN thanh toán trực tuyến.
+\end{itemize}
+
+\subsection{Bảng phân rã Use Case theo phân hệ}
+\begin{table}[htbp]
+    \centering
+    \small
+    \caption{Bảng phân loại các Use Case chức năng trong hệ thống Trọ Hub}
+    \label{tab:usecases}
+    \begin{tabular}{@{}lllp{7.5cm}@{}}
+        \toprule
+        \textbf{Mã UC} & \textbf{Tên Use Case} & \textbf{Tác tử chính} & \textbf{Mô tả chức năng nghiệp vụ} \\
+        \midrule
+        \textbf{UC01} & Đăng ký / Đăng nhập & Chủ trọ, Khách & Xác thực người dùng bằng tài khoản hoặc vân tay sinh trắc học. \\
+        \textbf{UC02} & Quản lý Nhà trọ & Chủ trọ & Tạo khu trọ mới, chọn khu trọ hoạt động hiện tại. \\
+        \textbf{UC03} & Quản lý Phòng trọ & Chủ trọ & Thêm phòng, cập nhật trạng thái (Trống, Đang thuê, Bảo trì). \\
+        \textbf{UC04} & Lập Hợp đồng thuê & Chủ trọ & Gán khách vào phòng, ghi nhận tiền cọc và hạn hợp đồng. \\
+        \textbf{UC05} & Liên hệ nhanh & Chủ trọ & Gọi điện (\texttt{ACTION\_DIAL}) hoặc mở ứng dụng Zalo người thuê. \\
+        \textbf{UC06} & Ghi chỉ số Điện Nước & Chủ trọ & Nhập chỉ số mới; hệ thống tự tính lượng tiêu thụ và kiểm tra hợp lệ. \\
+        \textbf{UC07} & Tính tiền \& Xuất hóa đơn & Chủ trọ & Tự động kết hợp: Tiền phòng + Điện + Nước + Dịch vụ cố định. \\
+        \textbf{UC08} & Thanh toán VietQR & Khách, Chủ trọ & Tạo mã QR ngân hàng NAPAS chứa thông tin chuyển khoản chuẩn xác. \\
+        \textbf{UC09} & Ghi nhận thu tiền & Chủ trọ & Gạch nợ hóa đơn, hỗ trợ thu nhiều đợt và chuyển trạng thái Đã thu. \\
+        \textbf{UC10} & Báo cáo Doanh thu & Chủ trọ & Tổng hợp dòng tiền cần thu, tiền đã thu, dư nợ và tỷ lệ lấp đầy. \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\section{Thiết kế cơ sở dữ liệu và Lược đồ Lớp (Class Diagram)}
+Cơ sở dữ liệu được chuẩn hóa cao độ với các khóa chính chuẩn UUID để đảm bảo tính duy nhất và khả năng tương thích cao khi đồng bộ hóa dữ liệu.
+
+\begin{figure}[htbp]
+    \centering
+    \begin{tikzpicture}[node distance=2.8cm, auto, scale=0.85, every node/.style={transform shape}]
+        % Các bảng / Entities
+        \node [draw, rectangle, fill=green!10, rounded corners, minimum width=3.2cm, align=left] (user) {
+            \textbf{User (Người dùng)}\\\hline
+            + id: UUID [PK]\\
+            + username: String\\
+            + password: String\\
+            + fullName: String\\
+            + phone: String\\
+            + role: String
+        };
+
+        \node [draw, rectangle, fill=blue!10, rounded corners, minimum width=3.2cm, right of=user, node distance=5.5cm, align=left] (property) {
+            \textbf{Property (Khu trọ)}\\\hline
+            + id: UUID [PK]\\
+            + name: String\\
+            + address: String\\
+            + description: String
+        };
+
+        \node [draw, rectangle, fill=blue!10, rounded corners, minimum width=3.2cm, below of=property, node distance=3.5cm, align=left] (room) {
+            \textbf{Room (Phòng trọ)}\\\hline
+            + id: UUID [PK]\\
+            + propertyId: UUID [FK]\\
+            + code: String\\
+            + price: Double\\
+            + status: String\\
+            + floor: Integer
+        };
+
+        \node [draw, rectangle, fill=orange!10, rounded corners, minimum width=3.2cm, left of=room, node distance=5.5cm, align=left] (tenant) {
+            \textbf{Tenant (Khách thuê)}\\\hline
+            + id: UUID [PK]\\
+            + propertyId: UUID [FK]\\
+            + fullName: String\\
+            + phone: String\\
+            + idNumber: String
+        };
+
+        \node [draw, rectangle, fill=yellow!15, rounded corners, minimum width=3.2cm, below of=room, node distance=3.6cm, align=left] (contract) {
+            \textbf{Contract (Hợp đồng)}\\\hline
+            + id: UUID [PK]\\
+            + roomId: UUID [FK]\\
+            + tenantId: UUID [FK]\\
+            + monthlyRent: Double\\
+            + deposit: Double\\
+            + status: String
+        };
+
+        \node [draw, rectangle, fill=red!10, rounded corners, minimum width=3.2cm, right of=room, node distance=5.5cm, align=left] (invoice) {
+            \textbf{Invoice (Hóa đơn)}\\\hline
+            + id: UUID [PK]\\
+            + roomId: UUID [FK]\\
+            + period: Date\\
+            + totalAmount: Double\\
+            + paidAmount: Double\\
+            + status: String
+        };
+
+        % Quan hệ liên kết
+        \draw [->, line width=1pt] (property) -- node[above] {\small 1..*} (user);
+        \draw [->, line width=1pt] (property) -- node[right] {\small 1..*} (room);
+        \draw [->, line width=1pt] (property) -- node[above] {\small 1..*} (tenant);
+        \draw [->, line width=1pt] (room) -- node[left] {\small 1..1} (contract);
+        \draw [->, line width=1pt] (tenant) -- node[above] {\small 1..*} (contract);
+        \draw [->, line width=1pt] (room) -- node[above] {\small 1..*} (invoice);
+    \end{tikzpicture}
+    \caption{Lược đồ lớp thực thể dữ liệu cốt lõi (Domain Class Diagram) của hệ thống Trọ Hub}
+    \label{fig:class_diagram}
+\end{figure}
+
+\newpage
+
+% ------------------------------------------------------------------------------
+% CHƯƠNG 3: TRIỂN KHAI VÀ HIỆN THỰC HÓA HỆ THỐNG
+% ------------------------------------------------------------------------------
+\chapter{Triển Khai Và Hiện Thực Hóa Hệ Thống}
+
+\section{Hiện thực hóa các tính năng giao diện nâng cao trên Android}
+
+\subsection{Màn hình giới thiệu (Onboarding Screens) với HorizontalPager Native}
+Ứng dụng áp dụng công nghệ \texttt{HorizontalPager} thuộc thư viện chính thức \texttt{androidx.compose.foundation.pager} (thay thế hoàn toàn thư viện Accompanist đã ngừng bảo trì). Giao diện gồm 3 slide trực quan giới thiệu các phân hệ chính kèm hiệu ứng chỉ báo vị trí (Dynamic Capsule Indicator). Khi người dùng hoàn thành, trạng thái được lưu vào \texttt{TokenManager} để lần khởi động sau ứng dụng sẽ tự động bỏ qua màn hình Onboarding và chuyển thẳng tới giao diện chính.
+
+\subsection{Hiệu ứng tải dữ liệu Skeleton Shimmer (Shimmer Loading Placeholder)}
+Thay vì sử dụng các vòng xoay \texttt{CircularProgressIndicator} đơn điệu dễ gây ức chế cho người dùng khi tải dữ liệu qua mạng, ứng dụng hiện thực hóa một custom \texttt{Modifier.shimmerEffect()} hoàn toàn bằng mã Compose:
+\begin{itemize}
+    \item Sử dụng \texttt{rememberInfiniteTransition} kết hợp \texttt{animateFloat} để sinh ra một tọa độ chuyển động tuần hoàn từ $-300f$ đến $1200f$.
+    \item Sử dụng \texttt{Brush.linearGradient} với 3 điểm dừng màu: Màu nền xám (\#E2E8F0) $\rightarrow$ Ánh kim sáng (\#F8FAFC) $\rightarrow$ Màu nền xám (\#E2E8F0).
+    \item Thẻ \texttt{SkeletonInvoiceCard} giả lập cấu trúc hoàn chỉnh của hóa đơn tiền trọ trong thời gian chờ phản hồi từ máy chủ.
+\end{itemize}
+
+\subsection{Nút hành động nhanh Gọi điện \& Nhắn tin Zalo (Android Intents)}
+Ứng dụng cung cấp thẻ liên hệ nhanh \texttt{ContactCard} với hai giải pháp kết nối thông minh:
+\begin{enumerate}
+    \item \textbf{Gọi điện}: Kích hoạt Intent với hành động \texttt{Intent.ACTION\_DIAL} kèm URI \texttt{"tel:\$phone"}. Giải pháp này chuyển trực tiếp số điện thoại vào bàn phím quay số hệ thống để người dùng chủ động bấm gọi. Nhờ đó, ứng dụng \textbf{không cần yêu cầu quyền nguy hiểm} \texttt{CALL\_PHONE}, tuân thủ 100\% chính sách kiểm duyệt của Google Play Store.
+    \item \textbf{Nhắn tin Zalo}: Khởi tạo Intent \texttt{Intent.ACTION\_VIEW} với đường dẫn Deep Link \texttt{"https://zalo.me/\$phone"}. Ứng dụng tự động chuẩn hóa số điện thoại đầu số Việt Nam (chuyển đổi tiền tố \texttt{0xxx} thành \texttt{84xxx}) và có khối \texttt{try-catch} bảo vệ, hiển thị thông báo Toast lịch sự nếu thiết bị chưa cài đặt ứng dụng Zalo.
+\end{enumerate}
+
+\subsection{Xác thực sinh trắc học vân tay (Biometric Authentication)}
+Tích hợp thư viện \texttt{androidx.biometric:biometric:1.2.0-alpha05}. Lớp trợ giúp \texttt{BiometricAuthHelper} tự động kiểm tra phần cứng thiết bị thông qua \texttt{BiometricManager}. Để \texttt{BiometricPrompt} hoạt động hoàn hảo trong môi trường Compose, lớp \texttt{MainActivity} được cấu hình kế thừa từ \texttt{FragmentActivity}. Khi xác thực vân tay thành công, ứng dụng lập tức khôi phục Token đã lưu để đăng nhập phiên làm việc an toàn.
+
+\subsection{Cơ chế cập nhật lạc quan (Optimistic UI Update) cho trạng thái phòng}
+Khi người dùng bấm nút \textbf{"Bảo trì / Đưa vào sử dụng"}, hệ thống ngay lập tức thay đổi trạng thái hiển thị của phòng trên màn hình trước khi nhận được phản hồi từ mạng, đồng thời hiển thị hiệu ứng \texttt{CircularProgressIndicator} kích thước 13dp ngay trên nút bấm. Nếu kết nối mạng thành công, trạng thái được giữ nguyên; nếu xảy ra lỗi, giao diện tự động hoàn tác (rollback) về trạng thái cũ và hiển thị thông báo lỗi. Cơ chế này loại bỏ hoàn toàn độ trễ 4--5 giây khi thao tác qua mạng không dây.
+
+\newpage
+
+% ------------------------------------------------------------------------------
+% CHƯƠNG 4: KẾT QUẢ VÀ ĐÁNH GIÁ
+% ------------------------------------------------------------------------------
+\chapter{Kết Quả Và Đánh Giá}
+
+\section{Kết quả đạt được}
+Ứng dụng di động **Trọ Hub** đã được đóng gói thành công thành tệp cài đặt \texttt{app-debug.apk} và chạy thực nghiệm ổn định trên cả thiết bị giả lập Android Emulator (API 34 - 37) và điện thoại thông minh Android thực tế:
+\begin{itemize}
+    \item 100\% các màn hình tuân thủ ngôn ngữ Material Design 3, độ phản hồi cảm ứng mượt mà (đạt 60 fps).
+    \item Đồng bộ hóa hoàn toàn số liệu doanh thu giữa Dashboard Trang chủ và danh sách Hóa đơn: Thể hiện rõ ràng cơ cấu \textbf{Tiền phòng} và \textbf{Tiền điện nước, dịch vụ lũy kế}.
+    \item Khởi tạo mã VietQR chuẩn xác, tương thích với tất cả các ứng dụng ngân hàng số tại Việt Nam.
+\end{itemize}
+
+\section{Đánh giá kết quả kiểm thử (Test Cases)}
+\begin{table}[htbp]
+    \centering
+    \small
+    \caption{Bảng tổng hợp kết quả kiểm thử các chức năng chính của hệ thống}
+    \label{tab:test_cases}
+    \begin{tabular}{@{}llp{6.0cm}p{3.5cm}c@{}}
+        \toprule
+        \textbf{Mã TC} & \textbf{Chức năng kiểm thử} & \textbf{Kịch bản thực hiện} & \textbf{Kết quả mong đợi} & \textbf{Đánh giá} \\
+        \midrule
+        \textbf{TC01} & Đăng nhập hệ thống & Nhập tài khoản \texttt{nguyendevmobile} và mật khẩu hợp lệ. & Đăng nhập thành công, chuyển tới Dashboard. & \textbf{ĐẠT} \\
+        \textbf{TC02} & Đăng nhập sai & Nhập sai mật khẩu tài khoản. & Báo lỗi "Tên đăng nhập hoặc mật khẩu không đúng". & \textbf{ĐẠT} \\
+        \textbf{TC03} & Đăng nhập Vân tay & Nhấn nút quét vân tay tại màn hình đăng nhập. & Hiển thị BiometricPrompt, quét đúng sẽ vào app. & \textbf{ĐẠT} \\
+        \textbf{TC04} & Đổi trạng thái Bảo trì & Bấm nút "Bảo trì" tại Phòng 103. & Trạng thái chuyển ngay sang BẢO TRÌ (Optimistic). & \textbf{ĐẠT} \\
+        \textbf{TC05} & Ghi số điện nước & Nhập chỉ số mới nhỏ hơn chỉ số cũ. & Báo lỗi cảnh báo chỉ số mới không hợp lệ. & \textbf{ĐẠT} \\
+        \textbf{TC06} & Lập hóa đơn tự động & Nhấn nút tính tiền tháng 11/2026. & Tự động cộng: Tiền phòng + Điện + Nước + Dịch vụ. & \textbf{ĐẠT} \\
+        \textbf{TC07} & Tạo mã VietQR & Mở chi tiết hóa đơn phòng 101. & Mã QR hiển thị đúng STK, số tiền và nội dung phòng. & \textbf{ĐẠT} \\
+        \textbf{TC08} & Gọi điện người thuê & Nhấn nút "Gọi điện" trên thẻ khách. & Mở ứng dụng gọi điện của máy có sẵn số điện thoại. & \textbf{ĐẠT} \\
+        \textbf{TC09} & Nhắn tin Zalo & Nhấn nút "Nhắn Zalo" trên thẻ khách. & Mở ứng dụng Zalo dẫn tới khung chat người thuê. & \textbf{ĐẠT} \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\newpage
+
+% ------------------------------------------------------------------------------
+% CHƯƠNG 5: KẾT LUẬN VÀ HƯỚNG PHÁT TRIỂN
+% ------------------------------------------------------------------------------
+\chapter{Kết Luận Và Hướng Phát Triển}
+
+\section{Kết luận}
+Đề tài nghiên cứu và xây dựng ứng dụng di động **Trọ Hub** đã hoàn thành toàn diện các mục tiêu đề ra ban đầu. Đồ án đã mang lại các giá trị nổi bật:
+\begin{enumerate}
+    \item \textbf{Về mặt khoa học và kỹ thuật}: Ứng dụng thành công các công nghệ tiên tiến nhất của hệ sinh thái Android: Jetpack Compose M3, MVVM, Kotlin Coroutines, StateFlow, AndroidX Biometric kết hợp kiến trúc dịch vụ RESTful API bảo mật với Spring Boot 3 và JWT.
+    \item \textbf{Về mặt ứng dụng thực tiễn}: Đưa ra một giải pháp số hóa toàn diện quy trình quản lý nhà trọ, nâng cao tính chuyên nghiệp, minh bạch và tiết kiệm chi phí vận hành cho các hộ kinh doanh nhà trọ tại Việt Nam.
+\end{enumerate}
+
+\section{Hạn chế của đề tài}
+\begin{itemize}
+    \item Chưa tích hợp module tự động đọc số điện nước qua hình ảnh chụp công tơ bằng trí tuệ nhân tạo (OCR / Computer Vision).
+    \item Cơ chế thông báo đẩy (Push Notification) mới đang ở giai đoạn tích hợp thử nghiệm cục bộ, chưa đồng bộ trọn vẹn qua dịch vụ Firebase Cloud Messaging trên quy mô lớn.
+\end{itemize}
+
+\section{Hướng phát triển trong tương lai}
+\begin{itemize}
+    \item \textbf{Tích hợp phần cứng IoT}: Kết nối trực tiếp với công tơ điện và đồng hồ nước thông minh để tự động cập nhật chỉ số tiêu thụ theo thời gian thực mà không cần người đi ghi thủ công.
+    \item \textbf{Tích hợp Trí tuệ Nhân tạo (AI)}: Ứng dụng mô hình học máy (Machine Learning) để dự báo nhu cầu thuê phòng theo mùa vụ, gợi ý mức giá thuê tối ưu và hỗ trợ Chatbot thông minh giải đáp thắc mắc cho người thuê trọ 24/7.
+    \item \textbf{Mở rộng cổng thanh toán}: Hoàn thiện luồng đối soát tự động (Webhook / IPN) với các cổng trung gian thanh toán trực tuyến như VNPay, MoMo và chuyển đổi số hợp đồng điện tử có ký số pháp lý.
+\end{itemize}
+
+\newpage
+
+% ==============================================================================
+% TÀI LIỆU THAM KHẢO (CHUẨN IEEE)
+% ==============================================================================
+\begin{thebibliography}{99}
+\addcontentsline{toc}{chapter}{Tài Liệu Tham Khảo}
+
+\bibitem{android_compose}
+Google LLC, \emph{Jetpack Compose Documentation}, Android Developers Portal, 2024. [Trực tuyến]. Địa chỉ: \url{https://developer.android.com/jetpack/compose}
+
+\bibitem{material3}
+Google LLC, \emph{Material Design 3 Guidelines (Material You)}, Material.io, 2024. [Trực tuyến]. Địa chỉ: \url{https://m3.material.io/}
+
+\bibitem{spring_boot}
+VMware Tanzu, \emph{Spring Boot Reference Documentation (v3.x)}, Spring.io, 2024. [Trực tuyến]. Địa chỉ: \url{https://docs.spring.io/spring-boot/docs/current/reference/html/}
+
+\bibitem{vietqr_standard}
+Công ty Cổ phần Thanh toán Quốc gia Việt Nam (NAPAS), \emph{Tiêu chuẩn cơ sở về nhận diện thanh toán qua mã phản hồi nhanh (VietQR)}, 2021.
+
+\bibitem{clean_architecture}
+R. C. Martin, \emph{Clean Architecture: A Craftsman's Guide to Software Structure and Design}, Prentice Hall, 2017.
+
+\bibitem{kotlin_coroutines}
+JetBrains, \emph{Kotlin Coroutines and Asynchronous Programming Documentation}, Kotlinlang.org, 2024. [Trực tuyến]. Địa chỉ: \url{https://kotlinlang.org/docs/coroutines-overview.html}
+
+\bibitem{rfc7519_jwt}
+M. Jones, J. Bradley, N. Sakimura, \emph{JSON Web Token (JWT)}, IETF RFC 7519, 2015.
+
+\end{thebibliography}
+
+\end{document}

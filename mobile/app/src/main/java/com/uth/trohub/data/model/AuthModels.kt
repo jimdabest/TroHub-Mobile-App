@@ -45,3 +45,7 @@ data class RefreshRequest(
     val token: String
 )
 
+data class GoogleLoginRequest(
+    val idToken: String
+)
+

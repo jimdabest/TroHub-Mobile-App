@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.uth.trohub.data.local.TokenManager
 import com.uth.trohub.data.model.ContractCreationRequest
+import com.uth.trohub.data.model.ContractOccupantsRequest
 import com.uth.trohub.data.model.RoomRequest
 import com.uth.trohub.data.model.RoomStatusRequest
 import com.uth.trohub.data.model.TenantRequest
@@ -26,7 +27,8 @@ data class RoomItemUiModel(
     val description: String?,
     val tenantName: String? = null,
     val tenantPhone: String? = null,
-    val contractId: String? = null
+    val contractId: String? = null,
+    val occupants: Int? = null
 )
 
 data class RoomListUiState(
@@ -103,7 +105,8 @@ class RoomViewModel : ViewModel() {
                             status = room.status,
                             description = room.description,
                             tenantName = contract?.tenantName,
-                            contractId = contract?.id
+                            contractId = contract?.id,
+                            occupants = contract?.occupants ?: 1
                         )
                     }
 
@@ -233,6 +236,7 @@ class RoomViewModel : ViewModel() {
         startDate: String,
         deposit: Double?,
         monthlyRent: Double?,
+        occupants: Int = 1,
         note: String?,
         onSuccess: () -> Unit
     ) {
@@ -245,6 +249,7 @@ class RoomViewModel : ViewModel() {
                     startDate = startDate,
                     deposit = deposit,
                     monthlyRent = monthlyRent,
+                    occupants = occupants,
                     note = note
                 )
                 val res = RetrofitClient.contractApi.create(propertyId, req)
@@ -270,6 +275,7 @@ class RoomViewModel : ViewModel() {
         startDate: String,
         deposit: Double?,
         monthlyRent: Double?,
+        occupants: Int = 1,
         onSuccess: () -> Unit
     ) {
         val propertyId = TokenManager.getActivePropertyId() ?: return
@@ -295,7 +301,8 @@ class RoomViewModel : ViewModel() {
                     tenantId = newTenantId,
                     startDate = startDate,
                     deposit = deposit,
-                    monthlyRent = monthlyRent
+                    monthlyRent = monthlyRent,
+                    occupants = occupants
                 )
                 val contractRes = RetrofitClient.contractApi.create(propertyId, contractReq)
                 if (contractRes.isSuccessful && contractRes.body()?.code == 1000) {

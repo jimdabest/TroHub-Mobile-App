@@ -291,6 +291,55 @@ class SettingsViewModel : ViewModel() {
         }
     }
 
+    fun updateServicePrice(
+        serviceId: String,
+        name: String,
+        type: String,
+        unit: String?,
+        unitPrice: Double,
+        active: Boolean = true
+    ) {
+        val propertyId = TokenManager.getActivePropertyId()
+        if (propertyId.isNullOrBlank()) {
+            _uiState.value = _uiState.value.copy(errorMessage = "Vui lòng chọn nhà trọ trước khi cập nhật")
+            return
+        }
+
+        val resolvedUnit = if (!unit.isNullOrBlank()) {
+            unit.trim()
+        } else {
+            when (type) {
+                "ELECTRIC" -> "kWh"
+                "WATER" -> "m³"
+                "PER_PERSON" -> "người"
+                else -> "tháng"
+            }
+        }
+
+        viewModelScope.launch {
+            try {
+                val req = ServicePriceRequest(
+                    name = name.trim(),
+                    type = type,
+                    unit = resolvedUnit,
+                    unitPrice = unitPrice,
+                    active = active
+                )
+                val res = RetrofitClient.servicePriceApi.update(propertyId, serviceId, req)
+                if (res.isSuccessful && res.body()?.code == 1000) {
+                    loadData(force = true)
+                    _uiState.value = _uiState.value.copy(successMessage = "Cập nhật dịch vụ thành công")
+                } else {
+                    _uiState.value = _uiState.value.copy(
+                        errorMessage = "Cập nhật dịch vụ thất bại: ${res.body()?.message ?: res.code()}"
+                    )
+                }
+            } catch (e: Exception) {
+                _uiState.value = _uiState.value.copy(errorMessage = "Lỗi: ${e.localizedMessage}")
+            }
+        }
+    }
+
     fun deleteServicePrice(serviceId: String) {
         val propertyId = TokenManager.getActivePropertyId()
         if (propertyId.isNullOrBlank()) return

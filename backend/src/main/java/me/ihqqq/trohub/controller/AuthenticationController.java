@@ -8,6 +8,7 @@ import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import me.ihqqq.trohub.dto.request.AuthenticationRequest;
+import me.ihqqq.trohub.dto.request.GoogleLoginRequest;
 import me.ihqqq.trohub.dto.request.IntrospectRequest;
 import me.ihqqq.trohub.dto.request.LogoutRequest;
 import me.ihqqq.trohub.dto.request.RefreshRequest;
@@ -32,6 +33,11 @@ public class AuthenticationController {
     ApiResponse<AuthenticationResponse> authenticate(@RequestBody @Valid AuthenticationRequest request,
                                                      HttpServletRequest http) {
         return ApiResponse.ok(authenticationService.authenticate(request, ClientIpUtils.resolve(http)));
+    }
+
+    @PostMapping("/google")
+    ApiResponse<AuthenticationResponse> authenticateGoogle(@RequestBody @Valid GoogleLoginRequest request) {
+        return ApiResponse.ok(authenticationService.authenticateGoogle(request));
     }
 
     @PostMapping("/introspect")

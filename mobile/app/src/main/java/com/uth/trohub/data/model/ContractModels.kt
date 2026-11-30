@@ -25,6 +25,7 @@ data class ContractCreationRequest(
     val endDate: String? = null,
     val monthlyRent: Double? = null,
     val deposit: Double? = null,
+    val occupants: Int? = 1,
     val note: String? = null
 )
 
