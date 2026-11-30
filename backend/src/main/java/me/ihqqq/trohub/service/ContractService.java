@@ -24,6 +24,7 @@ import me.ihqqq.trohub.exception.ErrorCode;
 import me.ihqqq.trohub.mapper.ContractMapper;
 import me.ihqqq.trohub.repository.ContractRepository;
 import me.ihqqq.trohub.repository.InvoiceRepository;
+import me.ihqqq.trohub.repository.PropertyRepository;
 import me.ihqqq.trohub.repository.RoomRepository;
 import me.ihqqq.trohub.repository.TenantRepository;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -47,6 +48,7 @@ public class ContractService {
     TenantRepository tenantRepository;
     ContractMapper contractMapper;
     InvoiceRepository invoiceRepository;
+    PropertyRepository propertyRepository;
     PropertyAccessService accessService;
 
     @Transactional(readOnly = true)
@@ -79,9 +81,11 @@ public class ContractService {
     }
 
     public ContractResponse create(UUID propertyId, ContractCreationRequest request) {
-        var access = accessService.requireMember(propertyId);
+        accessService.requireMember(propertyId);
+        var property = propertyRepository.findForAdminUpdate(propertyId)
+                .orElseThrow(() -> new AppException(ErrorCode.PROPERTY_NOT_FOUND));
 
-        Room room = roomRepository.findByIdAndPropertyIdAndDeletedFalse(request.getRoomId(), propertyId)
+        Room room = roomRepository.findForContractCreate(request.getRoomId(), propertyId)
                 .orElseThrow(() -> new AppException(ErrorCode.ROOM_NOT_FOUND));
         Tenant tenant = tenantRepository.findByIdAndPropertyIdAndDeletedFalse(request.getTenantId(), propertyId)
                 .orElseThrow(() -> new AppException(ErrorCode.TENANT_NOT_FOUND));
@@ -94,7 +98,7 @@ public class ContractService {
         }
 
         Contract contract = new Contract();
-        contract.setProperty(access.property());
+        contract.setProperty(property);
         contract.setRoom(room);
         contract.setTenant(tenant);
         contract.setStartDate(request.getStartDate());

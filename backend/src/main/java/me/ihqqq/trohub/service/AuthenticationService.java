@@ -50,7 +50,8 @@ public class AuthenticationService {
         loginAttemptService.checkAllowed(clientIp, login);
 
         User user = userRepository.findByUsernameOrEmail(login).orElse(null);
-        if (user == null || !user.isEnabled() || !passwordEncoder.matches(request.getPassword(), user.getPassword())) {
+        if (user == null || user.isDeleted() || !user.isEnabled()
+                || !passwordEncoder.matches(request.getPassword(), user.getPassword())) {
             loginAttemptService.recordFailure(clientIp, login);
             throw new AppException(ErrorCode.UNAUTHENTICATED);
         }
@@ -115,7 +116,7 @@ public class AuthenticationService {
                 user.setEnabled(true);
                 user = userRepository.save(user);
                 log.info("Auto-registered new user via Google Sign-In: {} ({})", username, email);
-            } else if (!user.isEnabled()) {
+            } else if (user.isDeleted() || !user.isEnabled()) {
                 throw new AppException(ErrorCode.UNAUTHENTICATED);
             }
 
@@ -156,7 +157,7 @@ public class AuthenticationService {
 
         UUID userId = subjectOf(signedJWT);
         User user = userRepository.findById(userId).orElseThrow(() -> new AppException(ErrorCode.UNAUTHENTICATED));
-        if (!user.isEnabled()) {
+        if (user.isDeleted() || !user.isEnabled()) {
             throw new AppException(ErrorCode.UNAUTHENTICATED);
         }
         return AuthenticationResponse.builder().token(generateToken(user)).authenticated(true).build();
@@ -207,8 +208,17 @@ public class AuthenticationService {
             if (invalidatedTokenRepository.existsById(claims.getJWTID())) {
                 throw new AppException(ErrorCode.UNAUTHENTICATED);
             }
+            UUID userId = UUID.fromString(claims.getSubject());
+            User user = userRepository.findById(userId)
+                    .filter(current -> !current.isDeleted() && current.isEnabled())
+                    .orElseThrow(() -> new AppException(ErrorCode.UNAUTHENTICATED));
+            if (!("ROLE_" + user.getRole().name()).equals(claims.getStringClaim("scope"))) {
+                throw new AppException(ErrorCode.UNAUTHENTICATED);
+            }
             return signedJWT;
         } catch (JOSEException | ParseException e) {
+            throw new AppException(ErrorCode.UNAUTHENTICATED);
+        } catch (IllegalArgumentException | NullPointerException e) {
             throw new AppException(ErrorCode.UNAUTHENTICATED);
         }
     }
