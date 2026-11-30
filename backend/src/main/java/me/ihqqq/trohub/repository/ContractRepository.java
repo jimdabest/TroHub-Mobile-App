@@ -16,6 +16,8 @@ import java.time.Instant;
 
 @Repository
 public interface ContractRepository extends JpaRepository<Contract, UUID> {
+    long countByDeletedFalse();
+    long countByStatusAndDeletedFalse(ContractStatus status);
     List<Contract> findAllByPropertyIdAndDeletedFalseOrderByStartDateDesc(UUID propertyId);
     List<Contract> findAllByPropertyIdAndStatusAndDeletedFalseOrderByStartDateDesc(UUID propertyId, ContractStatus status);
     Optional<Contract> findByIdAndPropertyIdAndDeletedFalse(UUID id, UUID propertyId);
