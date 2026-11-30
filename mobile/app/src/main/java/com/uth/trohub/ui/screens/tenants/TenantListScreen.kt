@@ -31,13 +31,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.uth.trohub.ui.components.StatusChip
-import com.uth.trohub.ui.theme.AlertBackground
-import com.uth.trohub.ui.theme.AlertRed
-import com.uth.trohub.ui.theme.LightMint
-import com.uth.trohub.ui.theme.PrimaryGreen
-import com.uth.trohub.ui.theme.TextPrimary
-import com.uth.trohub.ui.theme.TextSecondary
-import com.uth.trohub.ui.theme.White
+import com.uth.trohub.ui.theme.*
 
 @Composable
 fun TenantListScreen(
@@ -65,7 +59,7 @@ fun TenantListScreen(
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .background(LightMint),
+            .background(BackgroundGray),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {

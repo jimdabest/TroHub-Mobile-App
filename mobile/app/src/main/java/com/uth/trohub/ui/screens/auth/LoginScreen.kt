@@ -1,5 +1,6 @@
 package com.uth.trohub.ui.screens
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
@@ -31,11 +32,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.uth.trohub.data.local.TokenManager
 import com.uth.trohub.ui.components.StatusChip
 import com.uth.trohub.ui.screens.auth.LoginViewModel
-import com.uth.trohub.ui.theme.LightMint
-import com.uth.trohub.ui.theme.PrimaryGreen
-import com.uth.trohub.ui.theme.TextPrimary
-import com.uth.trohub.ui.theme.TextSecondary
-import com.uth.trohub.ui.theme.White
+import com.uth.trohub.ui.theme.*
 import com.uth.trohub.util.GoogleAuthHelper
 
 @Composable
@@ -63,14 +60,33 @@ fun LoginScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .background(BackgroundGray)
             .padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
+        Surface(
+            shape = RoundedCornerShape(18.dp),
+            color = LightMint,
+            modifier = Modifier.size(64.dp)
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Text("🏠", fontSize = 28.sp)
+            }
+        }
+
+        Spacer(modifier = Modifier.height(14.dp))
+
         Text(
-            text = "Đăng nhập Trọ Hub",
+            text = "Trọ Hub",
             style = MaterialTheme.typography.headlineMedium,
-            color = MaterialTheme.colorScheme.primary,
+            fontWeight = FontWeight.Bold,
+            color = PrimaryGreen
+        )
+        Text(
+            text = "Hệ thống quản lý nhà trọ thông minh",
+            style = MaterialTheme.typography.bodyMedium,
+            color = TextSecondary,
             modifier = Modifier.padding(bottom = 24.dp)
         )
 
@@ -81,6 +97,7 @@ fun LoginScreen(
                 viewModel.clearError()
             },
             label = { Text("Email hoặc Tên đăng nhập") },
+            shape = RoundedCornerShape(12.dp),
             modifier = Modifier.fillMaxWidth(),
             keyboardOptions = KeyboardOptions(
                 keyboardType = KeyboardType.Email,
@@ -89,7 +106,7 @@ fun LoginScreen(
             singleLine = true
         )
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(14.dp))
 
         OutlinedTextField(
             value = password,
@@ -98,6 +115,7 @@ fun LoginScreen(
                 viewModel.clearError()
             },
             label = { Text("Mật khẩu") },
+            shape = RoundedCornerShape(12.dp),
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
             visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
@@ -124,33 +142,34 @@ fun LoginScreen(
             )
         }
 
-        Spacer(modifier = Modifier.height(24.dp))
+        Spacer(modifier = Modifier.height(20.dp))
 
         Button(
             onClick = { viewModel.login(username, password) },
             modifier = Modifier
                 .fillMaxWidth()
-                .height(50.dp),
+                .height(48.dp),
+            shape = RoundedCornerShape(12.dp),
             enabled = username.isNotBlank() && password.isNotBlank() && !uiState.isLoading
         ) {
             if (uiState.isLoading) {
                 CircularProgressIndicator(
-                    modifier = Modifier.size(24.dp),
+                    modifier = Modifier.size(22.dp),
                     color = MaterialTheme.colorScheme.onPrimary,
                     strokeWidth = 2.dp
                 )
             } else {
-                Text("Đăng nhập")
+                Text("Đăng nhập", fontWeight = FontWeight.Bold, fontSize = 15.sp)
             }
         }
 
         Row(
-            modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
+            modifier = Modifier.fillMaxWidth().padding(vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            HorizontalDivider(Modifier.weight(1f), color = LightMint)
-            Text("  HOẶC  ", fontSize = 11.sp, color = TextSecondary)
-            HorizontalDivider(Modifier.weight(1f), color = LightMint)
+            HorizontalDivider(Modifier.weight(1f), color = BorderSubtle)
+            Text("  HOẶC  ", fontSize = 11.sp, color = TextSecondary, fontWeight = FontWeight.Medium)
+            HorizontalDivider(Modifier.weight(1f), color = BorderSubtle)
         }
 
         // Nút Đăng nhập bằng Google
@@ -179,12 +198,13 @@ fun LoginScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(48.dp),
-            shape = RoundedCornerShape(24.dp),
-            colors = ButtonDefaults.outlinedButtonColors(containerColor = White)
+            shape = RoundedCornerShape(12.dp),
+            border = androidx.compose.foundation.BorderStroke(1.dp, BorderSubtle),
+            colors = ButtonDefaults.outlinedButtonColors(containerColor = SurfaceWhite)
         ) {
             Text("G ", fontWeight = FontWeight.Black, fontSize = 17.sp, color = androidx.compose.ui.graphics.Color(0xFF4285F4))
-            Spacer(Modifier.width(4.dp))
-            Text("Đăng nhập bằng tài khoản Google", color = TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+            Spacer(Modifier.width(6.dp))
+            Text("Đăng nhập bằng tài khoản Google", color = TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
         }
 
         Spacer(modifier = Modifier.height(16.dp))

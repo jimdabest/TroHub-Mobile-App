@@ -1,5 +1,6 @@
 package com.uth.trohub.ui.screens.home
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -16,6 +17,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -63,7 +66,7 @@ fun HomeScreen(
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .background(LightMint),
+            .background(BackgroundGray),
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
@@ -206,19 +209,21 @@ private fun PropertySelectorHeader(
     onAddPropertyClick: () -> Unit
 ) {
     Card(
-        colors = CardDefaults.cardColors(containerColor = White),
-        shape = RoundedCornerShape(14.dp),
+        colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
+        shape = RoundedCornerShape(16.dp),
+        border = BorderStroke(1.dp, BorderSubtle),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
-        Column(Modifier.padding(14.dp)) {
+        Column(Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     modifier = Modifier
-                        .size(42.dp)
-                        .background(LightMint, RoundedCornerShape(10.dp)),
+                        .size(44.dp)
+                        .background(LightMint, RoundedCornerShape(12.dp)),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(Icons.Default.HomeWork, contentDescription = null, tint = PrimaryGreen)
+                    Icon(Icons.Default.HomeWork, contentDescription = null, tint = PrimaryGreen, modifier = Modifier.size(24.dp))
                 }
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
@@ -240,20 +245,26 @@ private fun PropertySelectorHeader(
                     if (!activeProperty?.address.isNullOrBlank()) {
                         Text(
                             text = activeProperty!!.address!!,
-                            fontSize = 11.sp,
+                            fontSize = 12.sp,
                             color = TextSecondary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
-                IconButton(onClick = onAddPropertyClick) {
-                    Icon(Icons.Default.AddBusiness, contentDescription = "Thêm khu trọ", tint = PrimaryGreen)
+                IconButton(
+                    onClick = onAddPropertyClick,
+                    modifier = Modifier
+                        .size(38.dp)
+                        .background(LightMint, CircleShape)
+                ) {
+                    Icon(Icons.Default.AddBusiness, contentDescription = "Thêm khu trọ", tint = PrimaryGreen, modifier = Modifier.size(20.dp))
                 }
             }
 
-            // Nếu sở hữu nhiều khu trọ, hiển thị thanh cuộn chọn nhanh
             if (allProperties.size > 1) {
+                Spacer(Modifier.height(12.dp))
+                HorizontalDivider(color = BorderSubtle, thickness = 1.dp)
                 Spacer(Modifier.height(10.dp))
                 Row(
                     modifier = Modifier.horizontalScroll(rememberScrollState()),
@@ -261,12 +272,20 @@ private fun PropertySelectorHeader(
                 ) {
                     allProperties.forEach { prop ->
                         val isSelected = prop.id == activeProperty?.id
-                        StatusChip(
-                            text = prop.name,
-                            backgroundColor = if (isSelected) PrimaryGreen else LightMint,
-                            textColor = if (isSelected) White else PrimaryGreen,
+                        Surface(
+                            shape = RoundedCornerShape(20.dp),
+                            color = if (isSelected) PrimaryGreen else LightMint,
+                            border = if (isSelected) null else BorderStroke(1.dp, MintBorder),
                             modifier = Modifier.clickable { onPropertySelect(prop) }
-                        )
+                        ) {
+                            Text(
+                                text = prop.name,
+                                color = if (isSelected) SurfaceWhite else PrimaryGreen,
+                                fontSize = 12.sp,
+                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
+                            )
+                        }
                     }
                 }
             }
@@ -281,35 +300,79 @@ private fun PaymentBanner(
     onOpenInvoices: () -> Unit
 ) {
     Card(
-        colors = CardDefaults.cardColors(containerColor = PrimaryGreen),
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(16.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
         modifier = Modifier
             .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
             .clickable(onClick = onOpenInvoices)
     ) {
-        Row(
-            modifier = Modifier.padding(14.dp),
-            verticalAlignment = Alignment.CenterVertically
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(
+                    Brush.horizontalGradient(
+                        listOf(PrimaryGreen, PrimaryGreenDark)
+                    )
+                )
+                .padding(16.dp)
         ) {
-            Column(Modifier.weight(1f)) {
-                Text(
-                    text = "QUẢN LÝ THU TRỌ THÁNG NÀY",
-                    color = White.copy(alpha = 0.85f),
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.Bold
-                )
-                Spacer(Modifier.height(3.dp))
-                Text(
-                    text = if (activeContractsCount > 0)
-                        "$activeContractsCount phòng thuê • Dự kiến: $formattedExpectedRevenue"
-                    else
-                        "Chưa có hợp đồng nào đang thuê",
-                    color = White,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold
-                )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            modifier = Modifier
+                                .size(6.dp)
+                                .background(SuccessGreen, CircleShape)
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            text = "QUẢN LÝ THU TRỌ THÁNG NÀY",
+                            color = SurfaceWhite.copy(alpha = 0.85f),
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 0.5.sp
+                        )
+                    }
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = if (activeContractsCount > 0)
+                            "$activeContractsCount phòng thuê • Dự kiến: $formattedExpectedRevenue"
+                        else
+                            "Chưa có hợp đồng nào đang thuê",
+                        color = SurfaceWhite,
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+                Surface(
+                    shape = RoundedCornerShape(20.dp),
+                    color = SurfaceWhite,
+                    shadowElevation = 2.dp
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Thu tiền",
+                            color = PrimaryGreen,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 12.sp
+                        )
+                        Spacer(Modifier.width(4.dp))
+                        Icon(
+                            Icons.Default.ChevronRight,
+                            contentDescription = null,
+                            tint = PrimaryGreen,
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
+                }
             }
-            StatusChip("Thu tiền", White, PrimaryGreen)
         }
     }
 }
@@ -320,8 +383,8 @@ private fun RoomOverviewCards(occupied: Int, total: Int, rate: Int, available: I
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        OverviewMiniCard("Đang thuê", "$occupied/$total", "$rate% lấp đầy", PrimaryGreen, Modifier.weight(1f))
-        OverviewMiniCard("Phòng trống", "$available", "Sẵn sàng", PrimaryGreen, Modifier.weight(1f))
+        OverviewMiniCard("Đang thuê", "$occupied/$total", "$rate% lấp đầy", SuccessGreen, Modifier.weight(1f))
+        OverviewMiniCard("Phòng trống", "$available", "Sẵn sàng", AccentBlue, Modifier.weight(1f))
         OverviewMiniCard("Tổng phòng", "$total", "Trong khu", TextSecondary, Modifier.weight(1f))
     }
 }
@@ -336,14 +399,17 @@ private fun OverviewMiniCard(
 ) {
     Card(
         modifier = modifier,
-        colors = CardDefaults.cardColors(containerColor = White),
-        shape = RoundedCornerShape(12.dp)
+        colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
+        shape = RoundedCornerShape(14.dp),
+        border = BorderStroke(1.dp, BorderSubtle),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
     ) {
         Column(Modifier.padding(12.dp)) {
-            Text(title, color = TextSecondary, fontSize = 11.sp, maxLines = 1)
+            Text(title, color = TextSecondary, fontSize = 11.sp, fontWeight = FontWeight.Medium, maxLines = 1)
             Spacer(Modifier.height(4.dp))
-            Text(mainValue, color = highlightColor, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-            Text(subValue, color = TextSecondary, fontSize = 10.sp, maxLines = 1)
+            Text(mainValue, color = highlightColor, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+            Spacer(Modifier.height(2.dp))
+            Text(subValue, color = TextMuted, fontSize = 10.sp, maxLines = 1)
         }
     }
 }
@@ -356,21 +422,23 @@ private fun CoreFunctionShortcuts(
     onOpenInvoices: () -> Unit
 ) {
     Card(
-        colors = CardDefaults.cardColors(containerColor = White),
-        shape = RoundedCornerShape(14.dp),
+        colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
+        shape = RoundedCornerShape(16.dp),
+        border = BorderStroke(1.dp, BorderSubtle),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
-        Column(Modifier.padding(14.dp)) {
+        Column(Modifier.padding(16.dp)) {
             Text(
                 text = "Lối tắt quản lý",
                 color = TextPrimary,
                 fontWeight = FontWeight.Bold,
                 fontSize = 14.sp
             )
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(14.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceAround
+                horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 ShortcutItem(Icons.Default.BedroomParent, "Phòng trọ", onOpenRooms)
                 ShortcutItem(Icons.Default.People, "Khách thuê", onOpenTenants)
@@ -389,22 +457,25 @@ private fun ShortcutItem(
 ) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier.clickable(onClick = onClick)
+        modifier = Modifier
+            .clip(RoundedCornerShape(12.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 6.dp, vertical = 4.dp)
     ) {
         Box(
             modifier = Modifier
-                .size(44.dp)
-                .background(LightMint, CircleShape),
+                .size(48.dp)
+                .background(LightMint, RoundedCornerShape(14.dp)),
             contentAlignment = Alignment.Center
         ) {
-            Icon(icon, contentDescription = label, tint = PrimaryGreen, modifier = Modifier.size(22.dp))
+            Icon(icon, contentDescription = label, tint = PrimaryGreen, modifier = Modifier.size(24.dp))
         }
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(8.dp))
         Text(
             text = label,
             color = TextPrimary,
             fontSize = 11.sp,
-            fontWeight = FontWeight.Medium
+            fontWeight = FontWeight.SemiBold
         )
     }
 }
@@ -420,15 +491,18 @@ private fun FinancialSummaryCard(
     onOpenReport: () -> Unit
 ) {
     Card(
-        colors = CardDefaults.cardColors(containerColor = White),
-        shape = RoundedCornerShape(14.dp),
+        colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
+        shape = RoundedCornerShape(16.dp),
+        border = BorderStroke(1.dp, BorderSubtle),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("Tổng quan tài chính", color = TextSecondary, fontSize = 12.sp)
-                    Text("Doanh thu dự kiến tháng", color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                    Text("Tổng quan tài chính", color = TextSecondary, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                    Spacer(Modifier.height(2.dp))
+                    Text("Doanh thu dự kiến tháng", color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 16.sp)
                 }
                 TextButton(onClick = onOpenReport) {
                     Text("Chi tiết →", color = PrimaryGreen, fontSize = 12.sp, fontWeight = FontWeight.Bold)
@@ -439,18 +513,20 @@ private fun FinancialSummaryCard(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(LightMint.copy(alpha = 0.6f), RoundedCornerShape(10.dp))
-                    .padding(12.dp),
+                    .background(LightMint.copy(alpha = 0.5f), RoundedCornerShape(12.dp))
+                    .padding(14.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(Modifier.weight(1f)) {
                     Text("Tổng tiền cần thu (gồm điện nước)", color = TextSecondary, fontSize = 11.sp)
-                    Text(totalExpectedRevenue, color = PrimaryGreen, fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                    Spacer(Modifier.height(2.dp))
+                    Spacer(Modifier.height(3.dp))
+                    Text(totalExpectedRevenue, color = PrimaryGreen, fontWeight = FontWeight.Bold, fontSize = 19.sp)
+                    Spacer(Modifier.height(3.dp))
                     Text("Phòng: $roomRentPart • Điện nước: $utilitiesPart", color = TextSecondary, fontSize = 10.sp)
                 }
                 Column(horizontalAlignment = Alignment.End) {
                     Text("Tiền cọc đang giữ", color = TextSecondary, fontSize = 11.sp)
+                    Spacer(Modifier.height(3.dp))
                     Text(totalDeposit, color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                 }
             }
@@ -468,8 +544,10 @@ private fun ContractItemCard(contract: ContractResponse) {
     }
 
     Card(
-        colors = CardDefaults.cardColors(containerColor = White),
-        shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
+        shape = RoundedCornerShape(14.dp),
+        border = BorderStroke(1.dp, BorderSubtle),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.5.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(
@@ -478,15 +556,15 @@ private fun ContractItemCard(contract: ContractResponse) {
         ) {
             Box(
                 modifier = Modifier
-                    .size(38.dp)
-                    .background(LightMint, RoundedCornerShape(8.dp)),
+                    .size(40.dp)
+                    .background(LightMint, RoundedCornerShape(10.dp)),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
                     text = contract.roomCode ?: "P",
                     color = PrimaryGreen,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 13.sp
+                    fontSize = 14.sp
                 )
             }
             Spacer(Modifier.width(12.dp))

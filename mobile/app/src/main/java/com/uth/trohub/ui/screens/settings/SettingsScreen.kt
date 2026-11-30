@@ -30,13 +30,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.uth.trohub.data.model.MemberResponse
 import com.uth.trohub.data.model.ServicePriceResponse
 import com.uth.trohub.ui.components.StatusChip
-import com.uth.trohub.ui.theme.AlertBackground
-import com.uth.trohub.ui.theme.AlertRed
-import com.uth.trohub.ui.theme.LightMint
-import com.uth.trohub.ui.theme.PrimaryGreen
-import com.uth.trohub.ui.theme.TextPrimary
-import com.uth.trohub.ui.theme.TextSecondary
-import com.uth.trohub.ui.theme.White
+import com.uth.trohub.ui.theme.*
 import java.text.NumberFormat
 import java.util.Locale
 
@@ -63,7 +57,7 @@ fun SettingsScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(LightMint)
+            .background(BackgroundGray)
             .padding(horizontal = 16.dp)
             .verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(16.dp)

@@ -1,7 +1,9 @@
 package com.uth.trohub.ui.screens.auth
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -11,12 +13,21 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.uth.trohub.ui.theme.BackgroundGray
+import com.uth.trohub.ui.theme.BorderSubtle
+import com.uth.trohub.ui.theme.LightMint
+import com.uth.trohub.ui.theme.PrimaryGreen
+import com.uth.trohub.ui.theme.TextPrimary
+import com.uth.trohub.ui.theme.TextSecondary
+import com.uth.trohub.ui.theme.White
 
 @Composable
 fun RegisterScreen(
@@ -46,16 +57,35 @@ fun RegisterScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .background(BackgroundGray)
             .padding(24.dp)
-            .verticalScroll(rememberScrollState()), // Thêm cuộn vì form có nhiều trường
+            .verticalScroll(rememberScrollState()),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
+        Surface(
+            shape = RoundedCornerShape(18.dp),
+            color = LightMint,
+            modifier = Modifier.size(60.dp)
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Text("📝", fontSize = 26.sp)
+            }
+        }
+
+        Spacer(modifier = Modifier.height(12.dp))
+
         Text(
-            text = "Đăng ký Trọ Hub",
+            text = "Tạo tài khoản",
             style = MaterialTheme.typography.headlineMedium,
-            color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.padding(bottom = 32.dp)
+            fontWeight = FontWeight.Bold,
+            color = PrimaryGreen
+        )
+        Text(
+            text = "Đăng ký thành viên để bắt đầu sử dụng Trọ Hub",
+            style = MaterialTheme.typography.bodyMedium,
+            color = TextSecondary,
+            modifier = Modifier.padding(bottom = 24.dp)
         )
 
         OutlinedTextField(
@@ -66,11 +96,16 @@ fun RegisterScreen(
             },
             label = { Text("Tên đăng nhập (*)") },
             modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(12.dp),
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedContainerColor = White,
+                unfocusedContainerColor = White
+            ),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
             singleLine = true
         )
 
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(10.dp))
 
         OutlinedTextField(
             value = fullName,
@@ -80,11 +115,16 @@ fun RegisterScreen(
             },
             label = { Text("Họ và tên (*)") },
             modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(12.dp),
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedContainerColor = White,
+                unfocusedContainerColor = White
+            ),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
             singleLine = true
         )
 
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(10.dp))
 
         OutlinedTextField(
             value = password,
@@ -94,6 +134,11 @@ fun RegisterScreen(
             },
             label = { Text("Mật khẩu (*)") },
             modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(12.dp),
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedContainerColor = White,
+                unfocusedContainerColor = White
+            ),
             singleLine = true,
             visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
             keyboardOptions = KeyboardOptions(
@@ -108,8 +153,8 @@ fun RegisterScreen(
             }
         )
 
-        Spacer(modifier = Modifier.height(8.dp))
-        
+        Spacer(modifier = Modifier.height(10.dp))
+
         OutlinedTextField(
             value = confirmPassword,
             onValueChange = {
@@ -118,6 +163,11 @@ fun RegisterScreen(
             },
             label = { Text("Xác nhận mật khẩu (*)") },
             modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(12.dp),
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedContainerColor = White,
+                unfocusedContainerColor = White
+            ),
             singleLine = true,
             visualTransformation = if (confirmPasswordVisible) VisualTransformation.None else PasswordVisualTransformation(),
             keyboardOptions = KeyboardOptions(
@@ -132,13 +182,18 @@ fun RegisterScreen(
             }
         )
 
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(10.dp))
 
         OutlinedTextField(
             value = phone,
             onValueChange = { phone = it },
             label = { Text("Số điện thoại (Tuỳ chọn)") },
             modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(12.dp),
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedContainerColor = White,
+                unfocusedContainerColor = White
+            ),
             keyboardOptions = KeyboardOptions(
                 keyboardType = KeyboardType.Phone,
                 imeAction = ImeAction.Next
@@ -146,13 +201,18 @@ fun RegisterScreen(
             singleLine = true
         )
 
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(10.dp))
 
         OutlinedTextField(
             value = email,
             onValueChange = { email = it },
             label = { Text("Email (Tuỳ chọn)") },
             modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(12.dp),
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedContainerColor = White,
+                unfocusedContainerColor = White
+            ),
             keyboardOptions = KeyboardOptions(
                 keyboardType = KeyboardType.Email,
                 imeAction = ImeAction.Done
@@ -167,22 +227,22 @@ fun RegisterScreen(
                 text = uiState.errorMessage!!,
                 color = MaterialTheme.colorScheme.error,
                 style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.padding(vertical = 8.dp)
-            )
-        }
-        
-        // Kiểm tra lỗi gõ mật khẩu chưa khớp
-        val passwordMismatch = password.isNotEmpty() && confirmPassword.isNotEmpty() && password != confirmPassword
-        if (passwordMismatch) {
-             Text(
-                text = "Mật khẩu xác nhận không khớp",
-                color = MaterialTheme.colorScheme.error,
-                style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.padding(vertical = 8.dp)
+                modifier = Modifier.padding(vertical = 4.dp)
             )
         }
 
-        Spacer(modifier = Modifier.height(16.dp))
+        // Kiểm tra lỗi gõ mật khẩu chưa khớp
+        val passwordMismatch = password.isNotEmpty() && confirmPassword.isNotEmpty() && password != confirmPassword
+        if (passwordMismatch) {
+            Text(
+                text = "Mật khẩu xác nhận không khớp",
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.padding(vertical = 4.dp)
+            )
+        }
+
+        Spacer(modifier = Modifier.height(12.dp))
 
         Button(
             onClick = {
@@ -191,6 +251,8 @@ fun RegisterScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(50.dp),
+            shape = RoundedCornerShape(12.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = PrimaryGreen),
             enabled = username.isNotBlank() && password.isNotBlank() && fullName.isNotBlank() && !passwordMismatch && !uiState.isLoading
         ) {
             if (uiState.isLoading) {
@@ -200,14 +262,22 @@ fun RegisterScreen(
                     strokeWidth = 2.dp
                 )
             } else {
-                Text("Đăng ký tài khoản")
+                Text(
+                    text = "Đăng ký tài khoản",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold
+                )
             }
         }
-        
-        Spacer(modifier = Modifier.height(16.dp))
-        
+
+        Spacer(modifier = Modifier.height(12.dp))
+
         TextButton(onClick = onNavigateBack) {
-            Text("Đã có tài khoản? Đăng nhập ngay")
+            Text(
+                text = "Đã có tài khoản? Đăng nhập ngay",
+                color = PrimaryGreen,
+                fontWeight = FontWeight.Medium
+            )
         }
     }
 }

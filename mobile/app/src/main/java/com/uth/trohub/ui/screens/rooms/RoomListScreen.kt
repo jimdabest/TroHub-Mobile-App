@@ -64,13 +64,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.uth.trohub.data.model.TenantResponse
 import com.uth.trohub.ui.components.StatusChip
-import com.uth.trohub.ui.theme.AlertBackground
-import com.uth.trohub.ui.theme.AlertRed
-import com.uth.trohub.ui.theme.LightMint
-import com.uth.trohub.ui.theme.PrimaryGreen
-import com.uth.trohub.ui.theme.TextPrimary
-import com.uth.trohub.ui.theme.TextSecondary
-import com.uth.trohub.ui.theme.White
+import com.uth.trohub.ui.theme.*
 import java.text.NumberFormat
 import java.time.LocalDate
 import java.util.Locale
@@ -106,7 +100,7 @@ fun RoomListScreen(
     val maintenanceCount = uiState.rooms.count { it.status == "MAINTENANCE" }
 
     LazyColumn(
-        modifier = Modifier.background(LightMint),
+        modifier = Modifier.background(BackgroundGray),
         contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
@@ -471,14 +465,16 @@ private fun RoomCard(
                     .fillMaxWidth()
                     .background(LightMint.copy(alpha = .65f), RoundedCornerShape(8.dp))
                     .padding(11.dp),
-                verticalAlignment = Alignment.CenterVertically
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Column(Modifier.weight(1f)) {
+                Column {
                     Text("Giá thuê cơ bản", color = TextSecondary, fontSize = 11.sp)
-                    Text(formattedPrice, color = PrimaryGreen, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                    Text(formattedPrice, color = PrimaryGreen, fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 1)
                 }
                 if (!room.description.isNullOrBlank()) {
-                    Column(horizontalAlignment = Alignment.End) {
+                    Spacer(Modifier.width(12.dp))
+                    Column(horizontalAlignment = Alignment.End, modifier = Modifier.weight(1f, fill = false)) {
                         Text("Ghi chú", color = TextSecondary, fontSize = 11.sp)
                         Text(
                             room.description,

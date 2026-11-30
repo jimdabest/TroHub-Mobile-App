@@ -12,15 +12,22 @@ import androidx.core.view.WindowCompat
 
 private val LightColorScheme = lightColorScheme(
     primary = PrimaryGreen,
-    secondary = LightMint,
+    onPrimary = SurfaceWhite,
+    primaryContainer = LightMint,
+    onPrimaryContainer = PrimaryGreenDark,
+    secondary = AccentBlue,
+    onSecondary = SurfaceWhite,
+    secondaryContainer = LightBlue,
+    onSecondaryContainer = AccentBlue,
     background = BackgroundGray,
-    surface = White,
-    error = AlertRed,
-    onPrimary = White,
-    onSecondary = PrimaryGreen,
     onBackground = TextPrimary,
+    surface = SurfaceWhite,
     onSurface = TextPrimary,
-    onError = White
+    surfaceVariant = BackgroundGray,
+    onSurfaceVariant = TextSecondary,
+    outline = BorderSubtle,
+    error = AlertRed,
+    onError = SurfaceWhite
 )
 
 @Composable
