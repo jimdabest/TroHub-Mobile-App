@@ -18,6 +18,7 @@ import java.time.Instant;
 
 @Repository
 public interface TenantRepository extends JpaRepository<Tenant, UUID> {
+    long countByDeletedFalse();
     Page<Tenant> findAllByPropertyIdAndDeletedFalse(UUID propertyId, Pageable pageable);
     Optional<Tenant> findByIdAndPropertyIdAndDeletedFalse(UUID id, UUID propertyId);
 

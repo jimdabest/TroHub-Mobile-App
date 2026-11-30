@@ -2,9 +2,12 @@ package me.ihqqq.trohub.repository;
 
 
 import me.ihqqq.trohub.entity.PropertyMember;
+import me.ihqqq.trohub.entity.User;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
@@ -13,6 +16,27 @@ import java.util.UUID;
 
 @Repository
 public interface PropertyMemberRepository extends JpaRepository<PropertyMember, UUID> {
+    long countByRoleAndUserDeletedFalse(me.ihqqq.trohub.enums.PropertyRole role);
+    @Query("select count(distinct m.user.id) from PropertyMember m where m.role = me.ihqqq.trohub.enums.PropertyRole.OWNER and m.user.deleted = false")
+    long countDistinctOwners();
+
+    long countByPropertyIdAndRole(UUID propertyId, me.ihqqq.trohub.enums.PropertyRole role);
+
+    long countByPropertyIdAndPropertyDeletedFalseAndRole(UUID propertyId, me.ihqqq.trohub.enums.PropertyRole role);
+    long countByUserIdAndRoleAndPropertyDeletedFalse(UUID userId, me.ihqqq.trohub.enums.PropertyRole role);
+
+    @Query("select m from PropertyMember m join fetch m.user where m.property.id = :propertyId and m.role = me.ihqqq.trohub.enums.PropertyRole.OWNER")
+    List<PropertyMember> findOwnersByPropertyId(@Param("propertyId") UUID propertyId);
+    @Query("""
+            select distinct m.user from PropertyMember m
+            where m.role = me.ihqqq.trohub.enums.PropertyRole.OWNER
+              and m.user.deleted = false
+              and (:search = '' or lower(m.user.username) like concat('%', lower(:search), '%')
+                or lower(m.user.fullName) like concat('%', lower(:search), '%')
+                or lower(coalesce(m.user.email, '')) like concat('%', lower(:search), '%')
+                or coalesce(m.user.phone, '') like concat('%', :search, '%'))
+            """)
+    Page<User> findAdminOwners(@Param("search") String search, Pageable pageable);
     Optional<PropertyMember> findByPropertyIdAndUserId(UUID propertyId, UUID userId);
 
     boolean existsByPropertyIdAndUserId(UUID propertyId, UUID userId);

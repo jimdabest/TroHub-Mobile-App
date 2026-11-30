@@ -17,9 +17,30 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.time.Instant;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 
 @Repository
 public interface InvoiceRepository extends JpaRepository<Invoice, UUID> {
+    long countByDeletedFalse();
+
+    @Query("""
+            select i from Invoice i
+            join fetch i.property
+            join fetch i.room
+            where i.deleted = false
+              and (:status is null or i.status = :status)
+              and (:search = '' or lower(coalesce(i.note, '')) like concat('%', lower(:search), '%')
+                or lower(i.property.name) like concat('%', lower(:search), '%')
+                or lower(i.room.code) like concat('%', lower(:search), '%'))
+            order by i.createdAt desc
+            """)
+    Page<Invoice> findAdminInvoices(@Param("search") String search,
+                                    @Param("status") InvoiceStatus status,
+                                    Pageable pageable);
+
+    @Query("select coalesce(sum(i.paidAmount), 0) from Invoice i where i.deleted = false")
+    java.math.BigDecimal sumPaidAmount();
 
     @Query("""
             select i from Invoice i
