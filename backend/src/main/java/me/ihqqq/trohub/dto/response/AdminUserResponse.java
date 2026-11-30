@@ -6,6 +6,7 @@ import me.ihqqq.trohub.enums.Role;
 
 import java.time.Instant;
 import java.util.UUID;
+import java.util.List;
 
 @Data
 @Builder
@@ -22,4 +23,5 @@ public class AdminUserResponse {
     boolean enabled;
     Instant createdAt;
     Instant updatedAt;
+    List<AdminPropertyRoleResponse> propertyRoles;
 }

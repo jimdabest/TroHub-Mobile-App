@@ -207,16 +207,12 @@ export type ServicePriceResponse = {
 export type AdminOverviewResponse = {
   totalUsers: number
   totalOwners: number
-  lockedUsers: number
-  totalTenants: number
   totalProperties: number
   totalRooms: number
   activeRooms: number
-  totalContracts: number
-  activeContracts: number
   totalInvoices: number
-  recordedRevenue: number
-  openModerationFlags: number
+  totalPayments: number
+  recordedPaymentAmount: number
 }
 
 export type AdminUserResponse = {
@@ -229,6 +225,38 @@ export type AdminUserResponse = {
   enabled: boolean
   createdAt: string
   updatedAt: string
+  propertyRoles: AdminPropertyRoleResponse[]
+}
+
+export type AdminPropertyRoleResponse = {
+  propertyId: string
+  propertyName: string
+  role: PropertyRole
+}
+
+export type AdminUserUpdateRequest = {
+  fullName: string
+  email?: string
+  phone?: string
+  reason?: string
+}
+
+export type AdminPlatformRoleRequest = {
+  role: Role
+  reason: string
+}
+
+export type AdminPropertyRoleRequest = {
+  role: PropertyRole
+  reason: string
+}
+
+export type AdminActionReasonRequest = {
+  reason: string
+}
+
+export type AdminUserStatusRequest = AdminActionReasonRequest & {
+  enabled: boolean
 }
 
 export type AdminOwnerResponse = {
@@ -250,10 +278,15 @@ export type AdminPropertyResponse = {
   description?: string
   ownerUsername?: string
   ownerFullName?: string
+  ownerEmail?: string
+  ownerPhone?: string
   roomCount: number
+  active: boolean
   createdAt: string
   updatedAt: string
 }
+
+export type AdminPropertyDetailResponse = AdminPropertyResponse
 
 export type AdminRoomResponse = {
   id: string
@@ -266,8 +299,64 @@ export type AdminRoomResponse = {
   price: number
   status: RoomStatus
   description?: string
+  activeContractId?: string
+  activeTenantName?: string
+  activeContractStartDate?: string
+  activeContractEndDate?: string
   createdAt: string
   updatedAt: string
+}
+
+export type PaymentResponse = {
+  id: string
+  invoiceId: string
+  amount: number
+  method: 'CASH' | 'BANK_TRANSFER' | 'VNPAY' | 'MOMO'
+  paidAt: string
+  note?: string
+  createdAt: string
+}
+
+export type PaymentTransactionResponse = {
+  id: string
+  invoiceId: string
+  roomCode: string
+  provider: string
+  txnRef: string
+  amount: number
+  status: string
+  providerTxnNo?: string
+  createdAt: string
+  updatedAt: string
+}
+
+export type AdminInvoiceListResponse = {
+  id: string
+  propertyId: string
+  propertyName: string
+  ownerName?: string
+  roomId: string
+  roomCode: string
+  tenantName?: string
+  period: string
+  issueDate: string
+  dueDate?: string
+  totalAmount: number
+  paidAmount: number
+  remainingAmount: number
+  status: InvoiceResponse['status']
+  overdue: boolean
+}
+
+export type AdminInvoiceDetailResponse = {
+  invoice: InvoiceResponse
+  propertyName: string
+  ownerName?: string
+  ownerEmail?: string
+  ownerPhone?: string
+  tenantName?: string
+  payments: PaymentResponse[]
+  paymentTransactions: PaymentTransactionResponse[]
 }
 
 export type InvoiceResponse = {
@@ -286,8 +375,18 @@ export type InvoiceResponse = {
   overdue: boolean
   daysOverdue: number
   note?: string
+  items: InvoiceItemResponse[]
   createdAt: string
   updatedAt: string
+}
+
+export type InvoiceItemResponse = {
+  id: string
+  itemType: string
+  description: string
+  quantity: number
+  unitPrice: number
+  amount: number
 }
 
 export type AdminAuditLogResponse = {
@@ -301,20 +400,6 @@ export type AdminAuditLogResponse = {
   beforeData?: string
   afterData?: string
   createdAt: string
-}
-
-export type ModerationFlagResponse = {
-  id: string
-  userId?: string
-  targetType: string
-  targetId?: string
-  severity: string
-  reason: string
-  status: string
-  resolvedById?: string
-  resolvedAt?: string
-  createdAt: string
-  updatedAt: string
 }
 
 export type HttpErrorKind =

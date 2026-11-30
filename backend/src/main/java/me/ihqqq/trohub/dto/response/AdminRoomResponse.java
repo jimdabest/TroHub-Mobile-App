@@ -7,6 +7,7 @@ import me.ihqqq.trohub.enums.RoomStatus;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
+import java.time.LocalDate;
 
 @Data
 @Builder
@@ -24,6 +25,10 @@ public class AdminRoomResponse {
     BigDecimal price;
     RoomStatus status;
     String description;
+    UUID activeContractId;
+    String activeTenantName;
+    LocalDate activeContractStartDate;
+    LocalDate activeContractEndDate;
     Instant createdAt;
     Instant updatedAt;
 }

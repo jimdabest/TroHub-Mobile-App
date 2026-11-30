@@ -2,10 +2,11 @@ package me.ihqqq.trohub.repository;
 
 
 import me.ihqqq.trohub.entity.Contract;
+import org.springframework.data.jpa.repository.EntityGraph;
 import me.ihqqq.trohub.enums.ContractStatus;
+import org.springframework.data.repository.query.Param;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
-import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.Collection;
@@ -18,6 +19,14 @@ import java.time.Instant;
 public interface ContractRepository extends JpaRepository<Contract, UUID> {
     long countByDeletedFalse();
     long countByStatusAndDeletedFalse(ContractStatus status);
+    @Query("""
+            select count(distinct c.room.id) from Contract c
+            where c.status = :status and c.deleted = false
+              and c.room.deleted = false and c.property.deleted = false
+            """)
+    long countDistinctRoomsByStatusAndDeletedFalse(@Param("status") ContractStatus status);
+    @EntityGraph(attributePaths = {"tenant"})
+    Optional<Contract> findFirstByRoomIdAndStatusAndDeletedFalseOrderByStartDateDesc(UUID roomId, ContractStatus status);
     List<Contract> findAllByPropertyIdAndDeletedFalseOrderByStartDateDesc(UUID propertyId);
     List<Contract> findAllByPropertyIdAndStatusAndDeletedFalseOrderByStartDateDesc(UUID propertyId, ContractStatus status);
     Optional<Contract> findByIdAndPropertyIdAndDeletedFalse(UUID id, UUID propertyId);

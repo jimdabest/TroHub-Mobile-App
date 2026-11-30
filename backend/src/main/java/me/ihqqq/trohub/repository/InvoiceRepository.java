@@ -25,22 +25,72 @@ public interface InvoiceRepository extends JpaRepository<Invoice, UUID> {
     long countByDeletedFalse();
 
     @Query("""
+            select count(i) from Invoice i
+            where i.deleted = false or i.status = me.ihqqq.trohub.enums.InvoiceStatus.CANCELLED
+            """)
+    long countAdminInvoices();
+
+    @Query(value = """
             select i from Invoice i
             join fetch i.property
             join fetch i.room
-            where i.deleted = false
+            left join fetch i.contract c
+            left join fetch c.tenant t
+            where (i.deleted = false or i.status = me.ihqqq.trohub.enums.InvoiceStatus.CANCELLED)
               and (:status is null or i.status = :status)
+              and (:propertyId is null or i.property.id = :propertyId)
+              and (:periodStart is null or (i.period >= :periodStart and i.period < :periodEnd))
               and (:search = '' or lower(coalesce(i.note, '')) like concat('%', lower(:search), '%')
                 or lower(i.property.name) like concat('%', lower(:search), '%')
-                or lower(i.room.code) like concat('%', lower(:search), '%'))
+                or lower(i.room.code) like concat('%', lower(:search), '%')
+                or lower(coalesce(t.fullName, '')) like concat('%', lower(:search), '%')
+                or (:searchId is not null and i.id = :searchId)
+                or exists (select m.id from PropertyMember m
+                    where m.property.id = i.property.id
+                      and m.role = me.ihqqq.trohub.enums.PropertyRole.OWNER
+                      and (lower(m.user.fullName) like concat('%', lower(:search), '%')
+                        or lower(m.user.username) like concat('%', lower(:search), '%'))))
             order by i.createdAt desc
+            """,
+            countQuery = """
+            select count(i) from Invoice i
+            join i.property p
+            join i.room r
+            left join i.contract c
+            left join c.tenant t
+            where (i.deleted = false or i.status = me.ihqqq.trohub.enums.InvoiceStatus.CANCELLED)
+              and (:status is null or i.status = :status)
+              and (:propertyId is null or p.id = :propertyId)
+              and (:periodStart is null or (i.period >= :periodStart and i.period < :periodEnd))
+              and (:search = '' or lower(coalesce(i.note, '')) like concat('%', lower(:search), '%')
+                or lower(p.name) like concat('%', lower(:search), '%')
+                or lower(r.code) like concat('%', lower(:search), '%')
+                or lower(coalesce(t.fullName, '')) like concat('%', lower(:search), '%')
+                or (:searchId is not null and i.id = :searchId)
+                or exists (select m.id from PropertyMember m
+                    where m.property.id = p.id
+                      and m.role = me.ihqqq.trohub.enums.PropertyRole.OWNER
+                      and (lower(m.user.fullName) like concat('%', lower(:search), '%')
+                        or lower(m.user.username) like concat('%', lower(:search), '%'))))
             """)
     Page<Invoice> findAdminInvoices(@Param("search") String search,
+                                    @Param("searchId") UUID searchId,
                                     @Param("status") InvoiceStatus status,
+                                    @Param("propertyId") UUID propertyId,
+                                    @Param("periodStart") LocalDate periodStart,
+                                    @Param("periodEnd") LocalDate periodEnd,
                                     Pageable pageable);
 
-    @Query("select coalesce(sum(i.paidAmount), 0) from Invoice i where i.deleted = false")
-    java.math.BigDecimal sumPaidAmount();
+    @EntityGraph(attributePaths = {"property", "room", "contract", "contract.tenant", "items"})
+    Optional<Invoice> findByIdAndDeletedFalse(UUID id);
+
+    @EntityGraph(attributePaths = {"property", "room", "contract", "contract.tenant", "items"})
+    @Query("select i from Invoice i where i.id = :id and (i.deleted = false or i.status = me.ihqqq.trohub.enums.InvoiceStatus.CANCELLED)")
+    Optional<Invoice> findAdminInvoiceById(@Param("id") UUID id);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select i from Invoice i where i.id = :id and i.deleted = false")
+    Optional<Invoice> findAdminInvoiceForUpdate(@Param("id") UUID id);
 
     @Query("""
             select i from Invoice i

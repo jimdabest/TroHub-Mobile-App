@@ -18,7 +18,10 @@ public class AdminPropertyResponse {
     String description;
     String ownerUsername;
     String ownerFullName;
+    String ownerEmail;
+    String ownerPhone;
     long roomCount;
+    boolean active;
     Instant createdAt;
     Instant updatedAt;
 }
