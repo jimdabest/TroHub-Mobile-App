@@ -4,3 +4,8 @@
 build/
 local.properties
 .DS_Store
+
+# AI coding assistant skills & agent configurations
+.agent/
+.agents/
+.impeccable/
