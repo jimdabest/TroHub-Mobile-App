@@ -14,6 +14,7 @@ import me.ihqqq.trohub.enums.PaymentMethod;
 import me.ihqqq.trohub.enums.PaymentProvider;
 import me.ihqqq.trohub.exception.AppException;
 import me.ihqqq.trohub.exception.ErrorCode;
+import me.ihqqq.trohub.util.ClientIpUtils;
 import me.ihqqq.trohub.util.MomoUtils;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
@@ -45,15 +46,26 @@ public class MomoService {
 
 
     public OnlinePaymentResponse createPaymentUrl(UUID propertyId, UUID invoiceId, OnlinePaymentRequest request) {
+        return createPaymentUrl(propertyId, invoiceId, request, null);
+    }
+
+    public OnlinePaymentResponse createPaymentUrl(UUID propertyId, UUID invoiceId,
+                                                  OnlinePaymentRequest request, String requestBaseUrl) {
         accessService.requireMember(propertyId);
-        return buildPaymentUrl(propertyId, invoiceId, request);
+        return buildPaymentUrl(propertyId, invoiceId, request, requestBaseUrl);
     }
 
     public OnlinePaymentResponse createPaymentUrlForTenant(UUID propertyId, UUID invoiceId, OnlinePaymentRequest request) {
-        return buildPaymentUrl(propertyId, invoiceId, request);
+        return createPaymentUrlForTenant(propertyId, invoiceId, request, null);
     }
 
-    private OnlinePaymentResponse buildPaymentUrl(UUID propertyId, UUID invoiceId, OnlinePaymentRequest request) {
+    public OnlinePaymentResponse createPaymentUrlForTenant(UUID propertyId, UUID invoiceId,
+                                                           OnlinePaymentRequest request, String requestBaseUrl) {
+        return buildPaymentUrl(propertyId, invoiceId, request, requestBaseUrl);
+    }
+
+    private OnlinePaymentResponse buildPaymentUrl(UUID propertyId, UUID invoiceId,
+                                                  OnlinePaymentRequest request, String requestBaseUrl) {
         if (!props.isConfigured()) {
             throw new AppException(ErrorCode.PAYMENT_GATEWAY_NOT_CONFIGURED);
         }
@@ -68,8 +80,9 @@ public class MomoService {
         String orderInfo = "Thanh toan hoa don phong " + pending.roomCode().replaceAll("[^A-Za-z0-9 ]", "");
         String extraData = "";
         String requestType = "captureWallet";
+        String redirectUrl = ClientIpUtils.resolveReturnUrl(props.redirectUrl(), requestBaseUrl, "/payments/momo/return");
         String signature = MomoUtils.sign(props.secretKey(), MomoUtils.createRaw(props.accessKey(), amount, extraData,
-                props.ipnUrl(), orderId, orderInfo, props.partnerCode(), props.redirectUrl(), requestId, requestType));
+                props.ipnUrl(), orderId, orderInfo, props.partnerCode(), redirectUrl, requestId, requestType));
 
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("partnerCode", props.partnerCode());
@@ -77,7 +90,7 @@ public class MomoService {
         body.put("amount", pending.amount().longValueExact());
         body.put("orderId", orderId);
         body.put("orderInfo", orderInfo);
-        body.put("redirectUrl", props.redirectUrl());
+        body.put("redirectUrl", redirectUrl);
         body.put("ipnUrl", props.ipnUrl());
         body.put("requestType", requestType);
         body.put("extraData", extraData);

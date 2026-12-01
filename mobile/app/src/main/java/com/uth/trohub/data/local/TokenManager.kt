@@ -7,12 +7,19 @@ object TokenManager {
     private const val PREFS_NAME = "trohub_prefs"
     private const val KEY_TOKEN = "jwt_token"
     private const val KEY_BASE_URL = "base_url"
-    const val DEFAULT_BASE_URL = "http://192.168.2.168:8080/api/v1/"
+    const val DEFAULT_BASE_URL = "http://192.168.2.167:8080/api/v1/"
     private const val KEY_ACTIVE_PROPERTY_ID = "active_property_id"
     private const val KEY_ACTIVE_PROPERTY_NAME = "active_property_name"
     private const val KEY_BANK_NAME = "bank_name"
     private const val KEY_BANK_ACCOUNT = "bank_account"
     private const val KEY_ONBOARDING_COMPLETED = "onboarding_completed"
+    private const val KEY_USER_MODE = "user_mode"
+    private const val KEY_LAST_USERNAME = "last_username"
+    private const val KEY_GOOGLE_CLIENT_ID = "google_client_id"
+    const val DEFAULT_GOOGLE_CLIENT_ID = "168084367226-bsoofvu2lu3mt8q1iuruksgao5tfc63h.apps.googleusercontent.com"
+
+    const val MODE_TENANT = "TENANT"
+    const val MODE_LANDLORD = "LANDLORD"
 
     private var prefs: SharedPreferences? = null
 
@@ -89,7 +96,37 @@ object TokenManager {
         prefs?.edit()?.putBoolean(KEY_ONBOARDING_COMPLETED, completed)?.apply()
     }
 
+    fun getUserMode(): String {
+        return prefs?.getString(KEY_USER_MODE, MODE_TENANT) ?: MODE_TENANT
+    }
+
+    fun setUserMode(mode: String) {
+        prefs?.edit()?.putString(KEY_USER_MODE, mode)?.apply()
+    }
+
+    fun saveLastUsername(username: String) {
+        prefs?.edit()?.putString(KEY_LAST_USERNAME, username)?.apply()
+    }
+
+    fun getLastUsername(): String? {
+        return prefs?.getString(KEY_LAST_USERNAME, null)
+    }
+
+    fun getGoogleClientId(): String {
+        return prefs?.getString(KEY_GOOGLE_CLIENT_ID, null)?.takeIf { it.isNotBlank() } ?: DEFAULT_GOOGLE_CLIENT_ID
+    }
+
+    fun saveGoogleClientId(clientId: String) {
+        prefs?.edit()?.putString(KEY_GOOGLE_CLIENT_ID, clientId.trim())?.apply()
+    }
+
     fun clearSession() {
-        prefs?.edit()?.clear()?.apply()
+        prefs?.edit()
+            ?.remove(KEY_TOKEN)
+            ?.remove(KEY_ACTIVE_PROPERTY_ID)
+            ?.remove(KEY_ACTIVE_PROPERTY_NAME)
+            ?.remove(KEY_BANK_NAME)
+            ?.remove(KEY_BANK_ACCOUNT)
+            ?.apply()
     }
 }

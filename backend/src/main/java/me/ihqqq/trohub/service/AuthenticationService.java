@@ -11,6 +11,7 @@ import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
 import me.ihqqq.trohub.configuration.JwtProperties;
 import me.ihqqq.trohub.dto.request.AuthenticationRequest;
+import me.ihqqq.trohub.dto.request.GoogleLoginRequest;
 import me.ihqqq.trohub.dto.request.IntrospectRequest;
 import me.ihqqq.trohub.dto.request.LogoutRequest;
 import me.ihqqq.trohub.dto.request.RefreshRequest;
@@ -18,6 +19,7 @@ import me.ihqqq.trohub.dto.response.AuthenticationResponse;
 import me.ihqqq.trohub.dto.response.IntrospectResponse;
 import me.ihqqq.trohub.entity.InvalidatedToken;
 import me.ihqqq.trohub.entity.User;
+import me.ihqqq.trohub.enums.Role;
 import me.ihqqq.trohub.exception.AppException;
 import me.ihqqq.trohub.exception.ErrorCode;
 import me.ihqqq.trohub.repository.InvalidatedTokenRepository;
@@ -44,18 +46,88 @@ public class AuthenticationService {
     LoginAttemptService loginAttemptService;
 
     public AuthenticationResponse authenticate(AuthenticationRequest request, String clientIp) {
-        String username = request.getUsername().trim().toLowerCase(Locale.ROOT);
-        loginAttemptService.checkAllowed(clientIp, username);
+        String login = request.getUsername().trim().toLowerCase(Locale.ROOT);
+        loginAttemptService.checkAllowed(clientIp, login);
 
-        User user = userRepository.findByUsername(username).orElse(null);
+        User user = userRepository.findByUsernameOrEmail(login).orElse(null);
         if (user == null || user.isDeleted() || !user.isEnabled()
                 || !passwordEncoder.matches(request.getPassword(), user.getPassword())) {
-            loginAttemptService.recordFailure(clientIp, username);
+            loginAttemptService.recordFailure(clientIp, login);
             throw new AppException(ErrorCode.UNAUTHENTICATED);
         }
-        loginAttemptService.recordSuccess(clientIp, username);
+        loginAttemptService.recordSuccess(clientIp, login);
 
         return AuthenticationResponse.builder().token(generateToken(user)).authenticated(true).build();
+    }
+
+    public AuthenticationResponse authenticateGoogle(GoogleLoginRequest request) {
+        String idTokenString = request.getIdToken();
+        if (idTokenString == null || idTokenString.isBlank()) {
+            throw new AppException(ErrorCode.UNAUTHENTICATED);
+        }
+
+        try {
+            SignedJWT signedJWT = SignedJWT.parse(idTokenString);
+            JWTClaimsSet claims = signedJWT.getJWTClaimsSet();
+
+            Date expirationTime = claims.getExpirationTime();
+            if (expirationTime != null && expirationTime.before(new Date())) {
+                log.warn("Google ID token expired");
+                throw new AppException(ErrorCode.UNAUTHENTICATED);
+            }
+
+            String issuer = claims.getIssuer();
+            if (issuer == null || (!issuer.contains("accounts.google.com"))) {
+                log.warn("Invalid Google ID token issuer: {}", issuer);
+                throw new AppException(ErrorCode.UNAUTHENTICATED);
+            }
+
+            String email = claims.getStringClaim("email");
+            if (email == null || email.isBlank()) {
+                log.warn("Google ID token missing email claim");
+                throw new AppException(ErrorCode.UNAUTHENTICATED);
+            }
+
+            email = email.trim().toLowerCase(Locale.ROOT);
+            String name = claims.getStringClaim("name");
+            if (name == null || name.isBlank()) {
+                name = email.split("@")[0];
+            }
+
+            User user = userRepository.findByUsernameOrEmail(email).orElse(null);
+            if (user == null) {
+                String baseUsername = email.split("@")[0].replaceAll("[^a-zA-Z0-9_]", "");
+                if (baseUsername.isBlank()) {
+                    baseUsername = "user";
+                }
+                String username = baseUsername;
+                int suffix = 1;
+                while (userRepository.existsByUsername(username)) {
+                    username = baseUsername + suffix;
+                    suffix++;
+                }
+
+                user = new User();
+                user.setUsername(username);
+                user.setEmail(email);
+                user.setFullName(name);
+                user.setPassword(passwordEncoder.encode(UUID.randomUUID().toString()));
+                user.setRole(Role.USER);
+                user.setEnabled(true);
+                user = userRepository.save(user);
+                log.info("Auto-registered new user via Google Sign-In: {} ({})", username, email);
+            } else if (user.isDeleted() || !user.isEnabled()) {
+                throw new AppException(ErrorCode.UNAUTHENTICATED);
+            }
+
+            return AuthenticationResponse.builder()
+                    .token(generateToken(user))
+                    .authenticated(true)
+                    .build();
+        } catch (ParseException e) {
+            log.error("Failed to parse Google ID token", e);
+            throw new AppException(ErrorCode.UNAUTHENTICATED);
+        }
     }
 
     public IntrospectResponse introspect(IntrospectRequest request) {

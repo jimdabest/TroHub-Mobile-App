@@ -91,13 +91,21 @@ public class TenantPortalService {
     }
 
     public OnlinePaymentResponse payWithVnPay(UUID invoiceId, OnlinePaymentRequest request, String clientIp) {
+        return payWithVnPay(invoiceId, request, clientIp, null);
+    }
+
+    public OnlinePaymentResponse payWithVnPay(UUID invoiceId, OnlinePaymentRequest request, String clientIp, String requestBaseUrl) {
         UUID propertyId = ownedInvoicePropertyId(invoiceId);
-        return vnPayService.createPaymentUrlForTenant(propertyId, invoiceId, request, clientIp);
+        return vnPayService.createPaymentUrlForTenant(propertyId, invoiceId, request, clientIp, requestBaseUrl);
     }
 
     public OnlinePaymentResponse payWithMomo(UUID invoiceId, OnlinePaymentRequest request) {
+        return payWithMomo(invoiceId, request, null);
+    }
+
+    public OnlinePaymentResponse payWithMomo(UUID invoiceId, OnlinePaymentRequest request, String requestBaseUrl) {
         UUID propertyId = ownedInvoicePropertyId(invoiceId);
-        return momoService.createPaymentUrlForTenant(propertyId, invoiceId, request);
+        return momoService.createPaymentUrlForTenant(propertyId, invoiceId, request, requestBaseUrl);
     }
 
 

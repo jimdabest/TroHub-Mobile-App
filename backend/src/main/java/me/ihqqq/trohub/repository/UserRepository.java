@@ -28,6 +28,9 @@ public interface UserRepository extends JpaRepository<User, UUID> {
     @Query("select u from User u where u.role = me.ihqqq.trohub.enums.Role.ADMIN and u.enabled = true and u.deleted = false order by u.id")
     java.util.List<User> findActiveAdminsForUpdate();
 
+    @Query("select u from User u where (lower(u.username) = lower(:login) or lower(coalesce(u.email, '')) = lower(:login)) and u.deleted = false")
+    Optional<User> findByUsernameOrEmail(@Param("login") String login);
+
     @Modifying
     @Query("""
             update User u

@@ -1,5 +1,6 @@
 package com.uth.trohub.ui.components
 
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -7,14 +8,17 @@ import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import androidx.navigation.compose.currentBackStackEntryAsState
 import com.uth.trohub.navigation.BottomNavItem
 import com.uth.trohub.ui.theme.LightMint
 import com.uth.trohub.ui.theme.PrimaryGreen
+import com.uth.trohub.ui.theme.SurfaceWhite
 import com.uth.trohub.ui.theme.TextSecondary
-import com.uth.trohub.ui.theme.White
 
 @Composable
 fun AppBottomBar(navController: NavController) {
@@ -27,16 +31,31 @@ fun AppBottomBar(navController: NavController) {
     )
 
     NavigationBar(
-        containerColor = White,
+        containerColor = SurfaceWhite,
+        tonalElevation = 6.dp
     ) {
         val navBackStackEntry by navController.currentBackStackEntryAsState()
         val currentRoute = navBackStackEntry?.destination?.route
 
         items.forEach { item ->
+            val isSelected = currentRoute == item.route
             NavigationBarItem(
-                icon = { Icon(item.icon, contentDescription = item.title) },
-                label = { Text(text = item.title, fontSize = 11.sp, maxLines = 1) },
-                selected = currentRoute == item.route,
+                icon = {
+                    Icon(
+                        imageVector = item.icon,
+                        contentDescription = item.title,
+                        modifier = Modifier.size(24.dp)
+                    )
+                },
+                label = {
+                    Text(
+                        text = item.title,
+                        fontSize = 11.sp,
+                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                        maxLines = 1
+                    )
+                },
+                selected = isSelected,
                 colors = NavigationBarItemDefaults.colors(
                     selectedIconColor = PrimaryGreen,
                     selectedTextColor = PrimaryGreen,

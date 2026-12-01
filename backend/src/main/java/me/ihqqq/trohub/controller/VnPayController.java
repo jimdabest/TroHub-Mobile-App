@@ -32,7 +32,8 @@ public class VnPayController {
     ApiResponse<OnlinePaymentResponse> createUrl(@PathVariable UUID propertyId, @PathVariable UUID invoiceId,
                                                  @RequestBody(required = false) OnlinePaymentRequest request,
                                                  HttpServletRequest http) {
-        return ApiResponse.ok(vnPayService.createPaymentUrl(propertyId, invoiceId, request, ClientIpUtils.resolve(http)));
+        return ApiResponse.ok(vnPayService.createPaymentUrl(
+                propertyId, invoiceId, request, ClientIpUtils.resolve(http), ClientIpUtils.resolveBaseUrl(http)));
     }
 
     @GetMapping("/payments/vnpay/ipn")
@@ -56,6 +57,15 @@ public class VnPayController {
             if (v.length > 0) params.put(k, v[0]);
         });
         var result = vnPayService.verifyReturn(params);
+
+        // Tự động settle hóa đơn khi thanh toán thành công (đảm bảo cập nhật DB ngay cả khi VNPay không gọi được IPN vào mạng nội bộ)
+        if (result.validSignature() && result.success()) {
+            try {
+                vnPayService.handleIpn(params);
+            } catch (Exception e) {
+                log.warn("Không thể tự động settle trong return handler: {}", e.getMessage());
+            }
+        }
 
         String title;
         String detail;
@@ -83,6 +93,16 @@ public class VnPayController {
                 + (result.amount() != null ? "<br>Số tiền: " + result.amount().toBigInteger() + " đ" : "") + "</p>"
                 : "";
 
+        String deepLinkParam = result.success() ? "status=success" : "status=failed";
+        String actionButton = """
+                <a href="trohub://payment-result?%s" style="display:inline-block;margin-top:20px;padding:12px 24px;background:%s;color:#fff;text-decoration:none;border-radius:8px;font-weight:bold;font-size:14px">Quay lại ứng dụng TroHub</a>
+                <script>
+                    setTimeout(function() {
+                        window.location.href = "trohub://payment-result?%s";
+                    }, 1000);
+                </script>
+                """.formatted(deepLinkParam, color, deepLinkParam);
+
         return """
                 <!DOCTYPE html>
                 <html lang="vi"><head><meta charset="utf-8">
@@ -94,7 +114,7 @@ public class VnPayController {
                 h1{font-size:20px;margin:0 0 12px;color:%s}
                 p{color:#444;line-height:1.5;margin:8px 0}
                 .meta{font-size:13px;color:#777}
-                </style></head><body><div class="card"><h1>%s</h1><p>%s</p>%s</div></body></html>
-                """.formatted(color, title, detail, extra);
+                </style></head><body><div class="card"><h1>%s</h1><p>%s</p>%s%s</div></body></html>
+                """.formatted(color, title, detail, extra, actionButton);
     }
 }

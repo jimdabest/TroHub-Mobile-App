@@ -2,6 +2,7 @@ package com.uth.trohub.ui.screens.auth
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.uth.trohub.data.local.TokenManager
 import com.uth.trohub.data.model.RegisterRequest
 import com.uth.trohub.data.network.RetrofitClient
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -69,6 +70,8 @@ class RegisterViewModel : ViewModel() {
                 if (response.isSuccessful) {
                     val apiResponse = response.body()
                     if (apiResponse?.code == 1000) {
+                        TokenManager.setUserMode(TokenManager.MODE_TENANT)
+                        TokenManager.saveLastUsername(cleanUsername)
                         _uiState.value = _uiState.value.copy(
                             isLoading = false,
                             registerSuccess = true

@@ -3,12 +3,9 @@ package com.uth.trohub.ui.screens.rooms
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.uth.trohub.data.local.TokenManager
-import com.uth.trohub.data.model.ContractCreationRequest
-import com.uth.trohub.data.model.RoomRequest
-import com.uth.trohub.data.model.RoomStatusRequest
-import com.uth.trohub.data.model.TenantRequest
-import com.uth.trohub.data.model.TenantResponse
+import com.uth.trohub.data.model.*
 import com.uth.trohub.data.network.RetrofitClient
+import com.uth.trohub.data.repository.RepositoryProvider
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -26,7 +23,8 @@ data class RoomItemUiModel(
     val description: String?,
     val tenantName: String? = null,
     val tenantPhone: String? = null,
-    val contractId: String? = null
+    val contractId: String? = null,
+    val occupants: Int? = null
 )
 
 data class RoomListUiState(
@@ -53,7 +51,7 @@ class RoomViewModel : ViewModel() {
 
     fun loadRooms(force: Boolean = false) {
         val now = System.currentTimeMillis()
-        if (!force && _uiState.value.rooms.isNotEmpty() && (now - lastLoadTime) < 15_000) {
+        if (!force && _uiState.value.rooms.isNotEmpty() && (now - lastLoadTime) < 10_000) {
             return
         }
 
@@ -67,62 +65,81 @@ class RoomViewModel : ViewModel() {
             return
         }
 
-        if (_uiState.value.rooms.isEmpty()) {
-            _uiState.value = _uiState.value.copy(
-                isLoading = true,
-                errorMessage = null,
-                propertyName = propertyName
-            )
-        }
-
         viewModelScope.launch {
+            // 1. Tải tức thì từ Local Cache (Offline-First)
+            val cachedRooms = RepositoryProvider.roomRepository.getCachedRooms(propertyId)
+            val cachedContracts = RepositoryProvider.contractRepository.getCachedContracts(propertyId)
+
+            if (cachedRooms.isNotEmpty()) {
+                val contractByRoomId = cachedContracts.associateBy { it.roomId }
+                val uiRooms = cachedRooms.map { room ->
+                    val contract = contractByRoomId[room.id]
+                    RoomItemUiModel(
+                        id = room.id,
+                        code = room.code,
+                        block = room.block,
+                        floor = room.floor,
+                        areaM2 = room.areaM2,
+                        price = room.price,
+                        status = room.status,
+                        description = room.description,
+                        tenantName = contract?.tenantName,
+                        contractId = contract?.id,
+                        occupants = contract?.occupants ?: 1
+                    )
+                }
+                _uiState.value = _uiState.value.copy(
+                    rooms = uiRooms,
+                    propertyName = propertyName,
+                    isLoading = false
+                )
+            } else if (_uiState.value.rooms.isEmpty()) {
+                _uiState.value = _uiState.value.copy(
+                    isLoading = true,
+                    errorMessage = null,
+                    propertyName = propertyName
+                )
+            }
+
+            // 2. Fetch làm mới ngầm từ API
             try {
-                val roomDeferred = async { RetrofitClient.roomApi.list(propertyId) }
-                val contractDeferred = async { RetrofitClient.contractApi.list(propertyId, "ACTIVE") }
+                val roomDeferred = async { RepositoryProvider.roomRepository.refreshRooms(propertyId) }
+                val contractDeferred = async { RepositoryProvider.contractRepository.refreshContracts(propertyId) }
 
                 val roomRes = roomDeferred.await()
                 val contractRes = contractDeferred.await()
 
-                if (roomRes.isSuccessful && roomRes.body()?.code == 1000) {
-                    val rawRooms = roomRes.body()?.result ?: emptyList()
-                    val contracts = if (contractRes.isSuccessful && contractRes.body()?.code == 1000) {
-                        contractRes.body()?.result ?: emptyList()
-                    } else emptyList()
+                val rawRooms = roomRes.getOrNull() ?: cachedRooms
+                val contracts = contractRes.getOrNull() ?: cachedContracts
 
-                    val contractByRoomId = contracts.associateBy { it.roomId }
-
-                    val uiRooms = rawRooms.map { room ->
-                        val contract = contractByRoomId[room.id]
-                        RoomItemUiModel(
-                            id = room.id,
-                            code = room.code,
-                            block = room.block,
-                            floor = room.floor,
-                            areaM2 = room.areaM2,
-                            price = room.price,
-                            status = room.status,
-                            description = room.description,
-                            tenantName = contract?.tenantName,
-                            contractId = contract?.id
-                        )
-                    }
-
-                    lastLoadTime = System.currentTimeMillis()
-                    _uiState.value = _uiState.value.copy(
-                        isLoading = false,
-                        rooms = uiRooms,
-                        propertyName = propertyName
-                    )
-                } else {
-                    _uiState.value = _uiState.value.copy(
-                        isLoading = false,
-                        errorMessage = "Không thể tải danh sách phòng (${roomRes.code()})"
+                val contractByRoomId = contracts.associateBy { it.roomId }
+                val uiRooms = rawRooms.map { room ->
+                    val contract = contractByRoomId[room.id]
+                    RoomItemUiModel(
+                        id = room.id,
+                        code = room.code,
+                        block = room.block,
+                        floor = room.floor,
+                        areaM2 = room.areaM2,
+                        price = room.price,
+                        status = room.status,
+                        description = room.description,
+                        tenantName = contract?.tenantName,
+                        contractId = contract?.id,
+                        occupants = contract?.occupants ?: 1
                     )
                 }
+
+                lastLoadTime = System.currentTimeMillis()
+                _uiState.value = _uiState.value.copy(
+                    isLoading = false,
+                    rooms = uiRooms,
+                    propertyName = propertyName
+                )
             } catch (e: Exception) {
                 _uiState.value = _uiState.value.copy(
                     isLoading = false,
-                    errorMessage = "Lỗi kết nối: ${e.localizedMessage}"
+                    errorMessage = if (_uiState.value.rooms.isEmpty()) "Lỗi kết nối: ${e.localizedMessage}" else null
                 )
             }
         }
@@ -131,11 +148,16 @@ class RoomViewModel : ViewModel() {
     fun loadTenants() {
         val propertyId = TokenManager.getActivePropertyId() ?: return
         viewModelScope.launch {
+            val cachedTenants = RepositoryProvider.tenantRepository.getCachedTenants(propertyId)
+            if (cachedTenants.isNotEmpty()) {
+                _uiState.value = _uiState.value.copy(tenants = cachedTenants)
+            }
+
             try {
-                val res = RetrofitClient.tenantApi.list(propertyId)
-                if (res.isSuccessful && res.body()?.code == 1000) {
+                val res = RepositoryProvider.tenantRepository.refreshTenants(propertyId)
+                if (res.isSuccess) {
                     _uiState.value = _uiState.value.copy(
-                        tenants = res.body()?.result ?: emptyList()
+                        tenants = res.getOrDefault(cachedTenants)
                     )
                 }
             } catch (_: Exception) {}
@@ -157,9 +179,15 @@ class RoomViewModel : ViewModel() {
         floor: Int?,
         areaM2: Double?,
         desc: String?,
-        onSuccess: () -> Unit
+        onSuccess: () -> Unit,
+        onError: ((String) -> Unit)? = null
     ) {
-        val propertyId = TokenManager.getActivePropertyId() ?: return
+        val propertyId = TokenManager.getActivePropertyId() ?: run {
+            val err = "Vui lòng chọn hoặc tạo nhà trọ ở trang chủ trước"
+            _uiState.value = _uiState.value.copy(errorMessage = err)
+            onError?.invoke(err)
+            return
+        }
         viewModelScope.launch {
             try {
                 val req = RoomRequest(
@@ -170,17 +198,22 @@ class RoomViewModel : ViewModel() {
                     areaM2 = areaM2,
                     description = desc
                 )
-                val res = RetrofitClient.roomApi.create(propertyId, req)
-                if (res.isSuccessful && res.body()?.code == 1000) {
+                val res = RepositoryProvider.roomRepository.createRoom(propertyId, req)
+                if (res.isSuccess) {
+                    _uiState.value = _uiState.value.copy(errorMessage = null)
                     loadRooms(force = true)
                     onSuccess()
                 } else {
+                    val errMsg = res.exceptionOrNull()?.message ?: "Thêm phòng thất bại"
                     _uiState.value = _uiState.value.copy(
-                        errorMessage = "Thêm phòng thất bại: ${res.body()?.message ?: res.code()}"
+                        errorMessage = "Thêm phòng thất bại: $errMsg"
                     )
+                    onError?.invoke(errMsg)
                 }
             } catch (e: Exception) {
-                _uiState.value = _uiState.value.copy(errorMessage = "Lỗi: ${e.localizedMessage}")
+                val errMsg = e.localizedMessage ?: "Lỗi hệ thống"
+                _uiState.value = _uiState.value.copy(errorMessage = "Lỗi: $errMsg")
+                onError?.invoke(errMsg)
             }
         }
     }
@@ -190,7 +223,7 @@ class RoomViewModel : ViewModel() {
         val newStatus = if (currentStatus == "AVAILABLE") "MAINTENANCE" else "AVAILABLE"
         val previousRooms = _uiState.value.rooms
 
-        // Cập nhật lạc quan ngay lập tức trên UI để người dùng thấy phản hồi tức thì
+        // Cập nhật lạc quan ngay lập tức trên UI
         val updatedRooms = previousRooms.map { room ->
             if (room.id == roomId) room.copy(status = newStatus) else room
         }
@@ -200,28 +233,16 @@ class RoomViewModel : ViewModel() {
         )
 
         viewModelScope.launch {
-            try {
-                val res = RetrofitClient.roomApi.changeStatus(
-                    propertyId,
-                    roomId,
-                    RoomStatusRequest(status = newStatus)
-                )
-                if (res.isSuccessful && res.body()?.code == 1000) {
-                    _uiState.value = _uiState.value.copy(togglingRoomId = null)
-                    loadRooms(force = true)
-                } else {
-                    // Hoàn tác nếu lỗi
-                    _uiState.value = _uiState.value.copy(
-                        rooms = previousRooms,
-                        togglingRoomId = null,
-                        errorMessage = "Không thể đổi trạng thái phòng (${res.code()})"
-                    )
-                }
-            } catch (e: Exception) {
+            val res = RepositoryProvider.roomRepository.changeStatus(propertyId, roomId, newStatus)
+            if (res.isSuccess) {
+                _uiState.value = _uiState.value.copy(togglingRoomId = null)
+                loadRooms(force = true)
+            } else {
+                // Hoàn tác nếu lỗi
                 _uiState.value = _uiState.value.copy(
                     rooms = previousRooms,
                     togglingRoomId = null,
-                    errorMessage = "Lỗi: ${e.localizedMessage}"
+                    errorMessage = "Không thể đổi trạng thái phòng: ${res.exceptionOrNull()?.message}"
                 )
             }
         }
@@ -233,6 +254,7 @@ class RoomViewModel : ViewModel() {
         startDate: String,
         deposit: Double?,
         monthlyRent: Double?,
+        occupants: Int = 1,
         note: String?,
         onSuccess: () -> Unit
     ) {
@@ -245,15 +267,16 @@ class RoomViewModel : ViewModel() {
                     startDate = startDate,
                     deposit = deposit,
                     monthlyRent = monthlyRent,
+                    occupants = occupants,
                     note = note
                 )
-                val res = RetrofitClient.contractApi.create(propertyId, req)
-                if (res.isSuccessful && res.body()?.code == 1000) {
+                val res = RepositoryProvider.contractRepository.createContract(propertyId, req)
+                if (res.isSuccess) {
                     loadRooms(force = true)
                     onSuccess()
                 } else {
                     _uiState.value = _uiState.value.copy(
-                        errorMessage = "Tạo hợp đồng thất bại: ${res.body()?.message ?: res.code()}"
+                        errorMessage = "Tạo hợp đồng thất bại: ${res.exceptionOrNull()?.message}"
                     )
                 }
             } catch (e: Exception) {
@@ -267,43 +290,43 @@ class RoomViewModel : ViewModel() {
         fullName: String,
         phone: String?,
         idNumber: String?,
+        note: String? = null,
         startDate: String,
         deposit: Double?,
         monthlyRent: Double?,
+        occupants: Int = 1,
         onSuccess: () -> Unit
     ) {
         val propertyId = TokenManager.getActivePropertyId() ?: return
         viewModelScope.launch {
             try {
-                val tenantReq = TenantRequest(
-                    fullName = fullName,
-                    phone = phone,
-                    idNumber = idNumber
+                val tenantRes = RepositoryProvider.tenantRepository.createTenant(
+                    propertyId,
+                    TenantRequest(fullName = fullName, phone = phone, idNumber = idNumber, note = note)
                 )
-                val tenantRes = RetrofitClient.tenantApi.create(propertyId, tenantReq)
-                if (!tenantRes.isSuccessful || tenantRes.body()?.code != 1000) {
+                if (tenantRes.isFailure) {
                     _uiState.value = _uiState.value.copy(
-                        errorMessage = "Thêm khách thuê thất bại: ${tenantRes.body()?.message ?: tenantRes.code()}"
+                        errorMessage = "Tạo khách thuê thất bại: ${tenantRes.exceptionOrNull()?.message}"
                     )
                     return@launch
                 }
-                val newTenantId = tenantRes.body()?.result?.id ?: return@launch
-                loadTenants()
 
+                val newTenantId = tenantRes.getOrNull()?.id ?: return@launch
                 val contractReq = ContractCreationRequest(
                     roomId = roomId,
                     tenantId = newTenantId,
                     startDate = startDate,
                     deposit = deposit,
-                    monthlyRent = monthlyRent
+                    monthlyRent = monthlyRent,
+                    occupants = occupants
                 )
-                val contractRes = RetrofitClient.contractApi.create(propertyId, contractReq)
-                if (contractRes.isSuccessful && contractRes.body()?.code == 1000) {
+                val contractRes = RepositoryProvider.contractRepository.createContract(propertyId, contractReq)
+                if (contractRes.isSuccess) {
                     loadRooms(force = true)
                     onSuccess()
                 } else {
                     _uiState.value = _uiState.value.copy(
-                        errorMessage = "Tạo hợp đồng thất bại: ${contractRes.body()?.message ?: contractRes.code()}"
+                        errorMessage = "Tạo hợp đồng thất bại: ${contractRes.exceptionOrNull()?.message}"
                     )
                 }
             } catch (e: Exception) {
@@ -331,12 +354,99 @@ class RoomViewModel : ViewModel() {
         }
     }
 
+    fun renewContract(contractId: String, endDate: String, monthlyRent: Double?, onSuccess: () -> Unit) {
+        val propertyId = TokenManager.getActivePropertyId() ?: return
+        viewModelScope.launch {
+            try {
+                val req = ContractRenewRequest(endDate = endDate, monthlyRent = monthlyRent)
+                val res = RetrofitClient.contractApi.renew(propertyId, contractId, req)
+                if (res.isSuccessful && res.body()?.code == 1000) {
+                    loadRooms(force = true)
+                    onSuccess()
+                } else {
+                    _uiState.value = _uiState.value.copy(
+                        errorMessage = "Gia hạn hợp đồng thất bại: ${res.body()?.message ?: res.code()}"
+                    )
+                }
+            } catch (e: Exception) {
+                _uiState.value = _uiState.value.copy(errorMessage = "Lỗi: ${e.localizedMessage}")
+            }
+        }
+    }
+
+    fun updateOccupants(contractId: String, occupants: Int, onSuccess: () -> Unit) {
+        val propertyId = TokenManager.getActivePropertyId() ?: return
+        viewModelScope.launch {
+            try {
+                val req = ContractOccupantsRequest(occupants = occupants)
+                val res = RetrofitClient.contractApi.updateOccupants(propertyId, contractId, req)
+                if (res.isSuccessful && res.body()?.code == 1000) {
+                    loadRooms(force = true)
+                    onSuccess()
+                } else {
+                    _uiState.value = _uiState.value.copy(
+                        errorMessage = "Cập nhật số người thất bại: ${res.body()?.message ?: res.code()}"
+                    )
+                }
+            } catch (e: Exception) {
+                _uiState.value = _uiState.value.copy(errorMessage = "Lỗi: ${e.localizedMessage}")
+            }
+        }
+    }
+
+    fun updateRoom(
+        roomId: String,
+        code: String,
+        block: String?,
+        floor: Int?,
+        areaM2: Double?,
+        price: Double,
+        description: String?,
+        onSuccess: () -> Unit = {},
+        onError: ((String) -> Unit)? = null
+    ) {
+        val propertyId = TokenManager.getActivePropertyId() ?: run {
+            val err = "Vui lòng chọn hoặc tạo nhà trọ ở trang chủ trước"
+            _uiState.value = _uiState.value.copy(errorMessage = err)
+            onError?.invoke(err)
+            return
+        }
+        viewModelScope.launch {
+            try {
+                val req = RoomRequest(
+                    code = code.trim(),
+                    block = block?.trim()?.ifEmpty { null },
+                    floor = floor,
+                    areaM2 = areaM2,
+                    price = price,
+                    description = description?.trim()?.ifEmpty { null }
+                )
+                val res = RepositoryProvider.roomRepository.updateRoom(propertyId, roomId, req)
+                if (res.isSuccess) {
+                    _uiState.value = _uiState.value.copy(errorMessage = null)
+                    loadRooms(force = true)
+                    onSuccess()
+                } else {
+                    val errMsg = res.exceptionOrNull()?.message ?: "Cập nhật phòng thất bại"
+                    _uiState.value = _uiState.value.copy(
+                        errorMessage = "Cập nhật phòng thất bại: $errMsg"
+                    )
+                    onError?.invoke(errMsg)
+                }
+            } catch (e: Exception) {
+                val errMsg = e.localizedMessage ?: "Lỗi hệ thống"
+                _uiState.value = _uiState.value.copy(errorMessage = "Lỗi: $errMsg")
+                onError?.invoke(errMsg)
+            }
+        }
+    }
+
     fun deleteRoom(roomId: String) {
         val propertyId = TokenManager.getActivePropertyId() ?: return
         viewModelScope.launch {
             try {
-                val res = RetrofitClient.roomApi.delete(propertyId, roomId)
-                if (res.isSuccessful) {
+                val res = RepositoryProvider.roomRepository.deleteRoom(propertyId, roomId)
+                if (res.isSuccess) {
                     loadRooms(force = true)
                 } else {
                     _uiState.value = _uiState.value.copy(

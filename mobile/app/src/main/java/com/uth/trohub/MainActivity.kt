@@ -2,7 +2,7 @@ package com.uth.trohub
 
 import android.os.Bundle
 import android.widget.Toast
-import androidx.fragment.app.FragmentActivity
+import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.fillMaxSize
@@ -33,10 +33,27 @@ import com.uth.trohub.ui.screens.settings.SettingsScreen
 import com.uth.trohub.ui.screens.tenants.TenantListScreen
 import com.uth.trohub.ui.theme.TroHubTheme
 
-class MainActivity : FragmentActivity() {
+class MainActivity : ComponentActivity() {
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleDeepLink(intent)
+    }
+
+    private fun handleDeepLink(intent: android.content.Intent?) {
+        val data = intent?.data ?: return
+        if (data.scheme == "trohub" && data.host == "payment-result") {
+            val status = data.getQueryParameter("status")
+            if (status == "success") {
+                Toast.makeText(this, "🎉 Nhận kết quả: Thanh toán VNPay thành công!", Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         TokenManager.init(this)
+        handleDeepLink(intent)
         enableEdgeToEdge()
 
         setContent {
@@ -78,7 +95,11 @@ class MainActivity : FragmentActivity() {
                         color = MaterialTheme.colorScheme.background
                     ) {
                         val initialDestination = if (TokenManager.isLoggedIn()) {
-                            BottomNavItem.Home.route
+                            if (TokenManager.getUserMode() == TokenManager.MODE_LANDLORD) {
+                                BottomNavItem.Home.route
+                            } else {
+                                AppRoute.TenantPortal
+                            }
                         } else if (!TokenManager.isOnboardingCompleted()) {
                             AppRoute.Onboarding
                         } else {
@@ -103,7 +124,12 @@ class MainActivity : FragmentActivity() {
                                 LoginScreen(
                                     onLoginSuccess = { token ->
                                         TokenManager.saveToken(token)
-                                        navController.navigate(BottomNavItem.Home.route) {
+                                        val destination = if (TokenManager.getUserMode() == TokenManager.MODE_LANDLORD) {
+                                            BottomNavItem.Home.route
+                                        } else {
+                                            AppRoute.TenantPortal
+                                        }
+                                        navController.navigate(destination) {
                                             popUpTo(0) { inclusive = true }
                                         }
                                     },
@@ -128,7 +154,8 @@ class MainActivity : FragmentActivity() {
                                     onOpenTenants = { navController.navigate(BottomNavItem.Tenant.route) },
                                     onOpenMeterReading = { navController.navigate(AppRoute.MeterReading) },
                                     onOpenRevenueReport = { navController.navigate(AppRoute.RevenueReport) },
-                                    onOpenInvoices = { navController.navigate(BottomNavItem.Invoice.route) }
+                                    onOpenInvoices = { navController.navigate(BottomNavItem.Invoice.route) },
+                                    onOpenSettings = { navController.navigate(BottomNavItem.Settings.route) }
                                 )
                             }
                             composable(BottomNavItem.Room.route) {
@@ -146,6 +173,29 @@ class MainActivity : FragmentActivity() {
                             composable(BottomNavItem.Settings.route) {
                                 SettingsScreen(
                                     onLogout = {
+                                        TokenManager.clearToken()
+                                        navController.navigate(AppRoute.Login) {
+                                            popUpTo(0) { inclusive = true }
+                                        }
+                                    },
+                                    onSwitchToTenant = {
+                                        TokenManager.setUserMode(TokenManager.MODE_TENANT)
+                                        navController.navigate(AppRoute.TenantPortal) {
+                                            popUpTo(0) { inclusive = true }
+                                        }
+                                    }
+                                )
+                            }
+                            composable(AppRoute.TenantPortal) {
+                                com.uth.trohub.ui.screens.tenantportal.TenantPortalScreen(
+                                    onSwitchToLandlord = {
+                                        TokenManager.setUserMode(TokenManager.MODE_LANDLORD)
+                                        navController.navigate(BottomNavItem.Home.route) {
+                                            popUpTo(0) { inclusive = true }
+                                        }
+                                    },
+                                    onLogout = {
+                                        TokenManager.clearToken()
                                         navController.navigate(AppRoute.Login) {
                                             popUpTo(0) { inclusive = true }
                                         }

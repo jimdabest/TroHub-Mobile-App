@@ -26,6 +26,9 @@ import androidx.compose.material.icons.filled.BedroomParent
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Group
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.Search
@@ -40,6 +43,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -61,13 +65,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.uth.trohub.data.model.TenantResponse
 import com.uth.trohub.ui.components.StatusChip
-import com.uth.trohub.ui.theme.AlertBackground
-import com.uth.trohub.ui.theme.AlertRed
-import com.uth.trohub.ui.theme.LightMint
-import com.uth.trohub.ui.theme.PrimaryGreen
-import com.uth.trohub.ui.theme.TextPrimary
-import com.uth.trohub.ui.theme.TextSecondary
-import com.uth.trohub.ui.theme.White
+import com.uth.trohub.ui.theme.*
 import java.text.NumberFormat
 import java.time.LocalDate
 import java.util.Locale
@@ -80,8 +78,10 @@ fun RoomListScreen(
 ) {
     val uiState by viewModel.uiState.collectAsState()
     var showAddDialog by remember { mutableStateOf(false) }
+    var editingRoom by remember { mutableStateOf<RoomItemUiModel?>(null) }
     var rentingRoom by remember { mutableStateOf<RoomItemUiModel?>(null) }
     var terminatingRoom by remember { mutableStateOf<RoomItemUiModel?>(null) }
+    var updatingOccupantsRoom by remember { mutableStateOf<RoomItemUiModel?>(null) }
 
     val filteredRooms = uiState.rooms.filter { room ->
         val matchesFilter = when (uiState.selectedFilter) {
@@ -101,7 +101,7 @@ fun RoomListScreen(
     val maintenanceCount = uiState.rooms.count { it.status == "MAINTENANCE" }
 
     LazyColumn(
-        modifier = Modifier.background(LightMint),
+        modifier = Modifier.background(BackgroundGray),
         contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
@@ -139,7 +139,7 @@ fun RoomListScreen(
                     focusedContainerColor = White,
                     unfocusedContainerColor = White,
                     focusedBorderColor = PrimaryGreen,
-                    unfocusedBorderColor = androidx.compose.ui.graphics.Color.Transparent
+                    unfocusedBorderColor = InputBorder
                 ),
                 singleLine = true
             )
@@ -223,7 +223,9 @@ fun RoomListScreen(
                     onOpenMeterReading = onOpenMeterReading,
                     onToggleStatus = { viewModel.toggleRoomStatus(room.id, room.status) },
                     onRentRoom = { rentingRoom = room },
-                    onTerminateContract = { terminatingRoom = room }
+                    onTerminateContract = { terminatingRoom = room },
+                    onEditRoom = { editingRoom = room },
+                    onUpdateOccupants = { updatingOccupantsRoom = room }
                 )
             }
         }
@@ -232,10 +234,17 @@ fun RoomListScreen(
     if (showAddDialog) {
         AddRoomDialog(
             onDismiss = { showAddDialog = false },
-            onConfirm = { code, price, block, floor, area, desc ->
-                viewModel.createRoom(code, price, block, floor, area, desc) {
-                    showAddDialog = false
-                }
+            onConfirm = { code, price, block, floor, area, desc, onError ->
+                viewModel.createRoom(
+                    code = code,
+                    price = price,
+                    block = block,
+                    floor = floor,
+                    areaM2 = area,
+                    desc = desc,
+                    onSuccess = { showAddDialog = false },
+                    onError = onError
+                )
             }
         )
     }
@@ -243,21 +252,8 @@ fun RoomListScreen(
     if (rentingRoom != null) {
         RentRoomDialog(
             room = rentingRoom!!,
-            existingTenants = uiState.tenants,
             onDismiss = { rentingRoom = null },
-            onConfirmExisting = { tenantId, startDate, deposit, rent, note ->
-                viewModel.createContract(
-                    roomId = rentingRoom!!.id,
-                    tenantId = tenantId,
-                    startDate = startDate,
-                    deposit = deposit,
-                    monthlyRent = rent,
-                    note = note
-                ) {
-                    rentingRoom = null
-                }
-            },
-            onConfirmNew = { fullName, phone, idNumber, startDate, deposit, rent ->
+            onConfirm = { fullName, phone, idNumber, startDate, deposit, rent, occupants ->
                 viewModel.createTenantAndContract(
                     roomId = rentingRoom!!.id,
                     fullName = fullName,
@@ -265,7 +261,8 @@ fun RoomListScreen(
                     idNumber = idNumber,
                     startDate = startDate,
                     deposit = deposit,
-                    monthlyRent = rent
+                    monthlyRent = rent,
+                    occupants = occupants
                 ) {
                     rentingRoom = null
                 }
@@ -308,6 +305,44 @@ fun RoomListScreen(
             }
         )
     }
+
+    if (editingRoom != null) {
+        EditRoomDialog(
+            room = editingRoom!!,
+            onDismiss = { editingRoom = null },
+            onConfirm = { code, price, block, floor, area, desc, onError ->
+                viewModel.updateRoom(
+                    roomId = editingRoom!!.id,
+                    code = code,
+                    block = block,
+                    floor = floor,
+                    areaM2 = area,
+                    price = price,
+                    description = desc,
+                    onSuccess = { editingRoom = null },
+                    onError = onError
+                )
+            }
+        )
+    }
+
+    if (updatingOccupantsRoom != null) {
+        val curRoom = updatingOccupantsRoom!!
+        val contractId = curRoom.contractId
+        if (contractId != null) {
+            UpdateOccupantsDialog(
+                room = curRoom,
+                onDismiss = { updatingOccupantsRoom = null },
+                onConfirm = { count ->
+                    viewModel.updateOccupants(contractId, count) {
+                        updatingOccupantsRoom = null
+                    }
+                }
+            )
+        } else {
+            updatingOccupantsRoom = null
+        }
+    }
 }
 
 @Composable
@@ -348,7 +383,9 @@ private fun RoomCard(
     onOpenMeterReading: () -> Unit,
     onToggleStatus: () -> Unit,
     onRentRoom: () -> Unit,
-    onTerminateContract: () -> Unit
+    onTerminateContract: () -> Unit,
+    onEditRoom: () -> Unit,
+    onUpdateOccupants: () -> Unit = {}
 ) {
     val formatter = NumberFormat.getCurrencyInstance(Locale("vi", "VN"))
     val formattedPrice = try {
@@ -397,7 +434,7 @@ private fun RoomCard(
                             )
                             Spacer(Modifier.width(4.dp))
                             Text(
-                                text = "Khách: ${room.tenantName}",
+                                text = "Khách: ${room.tenantName} (${room.occupants ?: 1} người)",
                                 color = TextPrimary,
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.Medium
@@ -416,11 +453,17 @@ private fun RoomCard(
                         )
                     }
                 }
-                Box(
-                    Modifier.size(34.dp).background(LightMint, RoundedCornerShape(17.dp)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(Icons.Default.BedroomParent, null, tint = PrimaryGreen, modifier = Modifier.size(19.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = onEditRoom, modifier = Modifier.size(32.dp)) {
+                        Icon(Icons.Default.Edit, contentDescription = "Sửa thông tin phòng", tint = TextSecondary, modifier = Modifier.size(17.dp))
+                    }
+                    Spacer(Modifier.width(4.dp))
+                    Box(
+                        Modifier.size(34.dp).background(LightMint, RoundedCornerShape(17.dp)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(Icons.Default.BedroomParent, null, tint = PrimaryGreen, modifier = Modifier.size(19.dp))
+                    }
                 }
             }
 
@@ -431,14 +474,16 @@ private fun RoomCard(
                     .fillMaxWidth()
                     .background(LightMint.copy(alpha = .65f), RoundedCornerShape(8.dp))
                     .padding(11.dp),
-                verticalAlignment = Alignment.CenterVertically
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Column(Modifier.weight(1f)) {
+                Column {
                     Text("Giá thuê cơ bản", color = TextSecondary, fontSize = 11.sp)
-                    Text(formattedPrice, color = PrimaryGreen, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                    Text(formattedPrice, color = PrimaryGreen, fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 1)
                 }
                 if (!room.description.isNullOrBlank()) {
-                    Column(horizontalAlignment = Alignment.End) {
+                    Spacer(Modifier.width(12.dp))
+                    Column(horizontalAlignment = Alignment.End, modifier = Modifier.weight(1f, fill = false)) {
                         Text("Ghi chú", color = TextSecondary, fontSize = 11.sp)
                         Text(
                             room.description,
@@ -506,6 +551,20 @@ private fun RoomCard(
                         Text(if (isToggling) "Đang lưu..." else "Đưa vào sử dụng", fontSize = 11.sp, color = PrimaryGreen)
                     }
                 } else if (room.status == "OCCUPIED") {
+                    // Cập nhật số người ở
+                    OutlinedButton(
+                        onClick = onUpdateOccupants,
+                        modifier = Modifier.height(32.dp),
+                        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+                        shape = RoundedCornerShape(6.dp)
+                    ) {
+                        Icon(Icons.Default.Group, null, modifier = Modifier.size(13.dp), tint = PrimaryGreen)
+                        Spacer(Modifier.width(4.dp))
+                        Text("${room.occupants ?: 1} người", fontSize = 11.sp, color = PrimaryGreen)
+                    }
+
+                    Spacer(Modifier.width(6.dp))
+
                     // Phòng đang có khách thuê: Cho phép thanh lý hợp đồng
                     OutlinedButton(
                         onClick = onTerminateContract,
@@ -543,7 +602,15 @@ private fun RoomCard(
 @Composable
 private fun AddRoomDialog(
     onDismiss: () -> Unit,
-    onConfirm: (code: String, price: Double, block: String?, floor: Int?, area: Double?, desc: String?) -> Unit
+    onConfirm: (
+        code: String,
+        price: Double,
+        block: String?,
+        floor: Int?,
+        area: Double?,
+        desc: String?,
+        onError: (String) -> Unit
+    ) -> Unit
 ) {
     var code by remember { mutableStateOf("") }
     var priceStr by remember { mutableStateOf("") }
@@ -551,22 +618,57 @@ private fun AddRoomDialog(
     var floorStr by remember { mutableStateOf("") }
     var areaStr by remember { mutableStateOf("") }
     var desc by remember { mutableStateOf("") }
+    var errorMessage by remember { mutableStateOf<String?>(null) }
+    var isSubmitting by remember { mutableStateOf(false) }
 
     AlertDialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = {
+            if (!isSubmitting) onDismiss()
+        },
         title = { Text("Thêm Phòng Mới", fontWeight = FontWeight.Bold) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                if (errorMessage != null) {
+                    Card(
+                        colors = CardDefaults.cardColors(containerColor = AlertBackground),
+                        shape = RoundedCornerShape(8.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                Icons.Default.Info,
+                                contentDescription = null,
+                                tint = AlertRed,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Text(errorMessage!!, color = AlertRed, fontSize = 13.sp)
+                        }
+                    }
+                }
+
                 OutlinedTextField(
                     value = code,
-                    onValueChange = { code = it },
+                    onValueChange = {
+                        code = it
+                        errorMessage = null
+                    },
                     label = { Text("Mã phòng (VD: 101, 102) (*)") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
                 OutlinedTextField(
                     value = priceStr,
-                    onValueChange = { priceStr = it },
+                    onValueChange = {
+                        priceStr = it
+                        errorMessage = null
+                    },
                     label = { Text("Giá thuê (VNĐ/tháng) (*)") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     singleLine = true,
@@ -609,53 +711,71 @@ private fun AddRoomDialog(
             Button(
                 onClick = {
                     val price = priceStr.toDoubleOrNull() ?: 0.0
-                    if (code.isNotBlank() && price > 0) {
-                        onConfirm(
-                            code.trim(),
-                            price,
-                            block.trim().ifEmpty { null },
-                            floorStr.toIntOrNull(),
-                            areaStr.toDoubleOrNull(),
-                            desc.trim().ifEmpty { null }
-                        )
+                    if (code.isBlank()) {
+                        errorMessage = "Vui lòng nhập mã phòng"
+                        return@Button
+                    }
+                    if (price <= 0) {
+                        errorMessage = "Giá thuê phải lớn hơn 0"
+                        return@Button
+                    }
+                    isSubmitting = true
+                    errorMessage = null
+                    onConfirm(
+                        code.trim(),
+                        price,
+                        block.trim().ifEmpty { null },
+                        floorStr.toIntOrNull(),
+                        areaStr.toDoubleOrNull(),
+                        desc.trim().ifEmpty { null }
+                    ) { error ->
+                        isSubmitting = false
+                        errorMessage = error
                     }
                 },
-                enabled = code.isNotBlank() && (priceStr.toDoubleOrNull() ?: 0.0) > 0
+                enabled = !isSubmitting && code.isNotBlank() && (priceStr.toDoubleOrNull() ?: 0.0) > 0
             ) {
-                Text("Tạo")
+                if (isSubmitting) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(16.dp),
+                        color = White,
+                        strokeWidth = 2.dp
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text("Đang tạo...")
+                } else {
+                    Text("Tạo")
+                }
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
+            TextButton(
+                onClick = onDismiss,
+                enabled = !isSubmitting
+            ) {
                 Text("Hủy")
             }
         }
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun RentRoomDialog(
     room: RoomItemUiModel,
-    existingTenants: List<TenantResponse>,
     onDismiss: () -> Unit,
-    onConfirmExisting: (tenantId: String, startDate: String, deposit: Double?, rent: Double?, note: String?) -> Unit,
-    onConfirmNew: (fullName: String, phone: String?, idNumber: String?, startDate: String, deposit: Double?, rent: Double?) -> Unit
+    onConfirm: (fullName: String, phone: String?, idNumber: String?, startDate: String, deposit: Double?, rent: Double?, occupants: Int) -> Unit
 ) {
-    var isNewTenant by remember { mutableStateOf(existingTenants.isEmpty()) }
-    var selectedTenant by remember { mutableStateOf(existingTenants.firstOrNull()) }
-    var expandedTenantDropdown by remember { mutableStateOf(false) }
-
-    // Thông tin khách mới
-    var newFullName by remember { mutableStateOf("") }
-    var newPhone by remember { mutableStateOf("") }
-    var newIdNumber by remember { mutableStateOf("") }
+    // Thông tin khách thuê
+    var fullName by remember { mutableStateOf("") }
+    var phone by remember { mutableStateOf("") }
+    var idNumber by remember { mutableStateOf("") }
 
     // Thông tin hợp đồng
     val todayStr = remember { LocalDate.now().toString() }
     var startDate by remember { mutableStateOf(todayStr) }
     var rentStr by remember { mutableStateOf(room.price.toLong().toString()) }
     var depositStr by remember { mutableStateOf((room.price.toLong()).toString()) }
+    var occupantsStr by remember { mutableStateOf("1") }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -665,86 +785,28 @@ private fun RentRoomDialog(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                if (existingTenants.isNotEmpty()) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Button(
-                            onClick = { isNewTenant = false },
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = if (!isNewTenant) PrimaryGreen else LightMint,
-                                contentColor = if (!isNewTenant) White else TextPrimary
-                            ),
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Text("Khách có sẵn", fontSize = 12.sp)
-                        }
-                        Button(
-                            onClick = { isNewTenant = true },
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = if (isNewTenant) PrimaryGreen else LightMint,
-                                contentColor = if (isNewTenant) White else TextPrimary
-                            ),
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Text("Khách mới", fontSize = 12.sp)
-                        }
-                    }
-                }
-
-                if (!isNewTenant && existingTenants.isNotEmpty()) {
-                    ExposedDropdownMenuBox(
-                        expanded = expandedTenantDropdown,
-                        onExpandedChange = { expandedTenantDropdown = !expandedTenantDropdown }
-                    ) {
-                        OutlinedTextField(
-                            value = selectedTenant?.fullName ?: "Chọn khách thuê",
-                            onValueChange = {},
-                            readOnly = true,
-                            label = { Text("Chọn khách thuê (*)") },
-                            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expandedTenantDropdown) },
-                            modifier = Modifier.menuAnchor().fillMaxWidth()
-                        )
-                        ExposedDropdownMenu(
-                            expanded = expandedTenantDropdown,
-                            onDismissRequest = { expandedTenantDropdown = false }
-                        ) {
-                            existingTenants.forEach { tenant ->
-                                DropdownMenuItem(
-                                    text = { Text("${tenant.fullName} (${tenant.phone ?: "Không SĐT"})") },
-                                    onClick = {
-                                        selectedTenant = tenant
-                                        expandedTenantDropdown = false
-                                    }
-                                )
-                            }
-                        }
-                    }
-                } else {
-                    OutlinedTextField(
-                        value = newFullName,
-                        onValueChange = { newFullName = it },
-                        label = { Text("Họ tên khách (*)") },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    OutlinedTextField(
-                        value = newPhone,
-                        onValueChange = { newPhone = it },
-                        label = { Text("Số điện thoại") },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    OutlinedTextField(
-                        value = newIdNumber,
-                        onValueChange = { newIdNumber = it },
-                        label = { Text("CCCD / CMND") },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
+                OutlinedTextField(
+                    value = fullName,
+                    onValueChange = { fullName = it },
+                    label = { Text("Họ tên khách (*)") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = phone,
+                    onValueChange = { phone = it },
+                    label = { Text("Số điện thoại") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = idNumber,
+                    onValueChange = { idNumber = it },
+                    label = { Text("CCCD / CMND") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
 
                 OutlinedTextField(
                     value = startDate,
@@ -771,6 +833,15 @@ private fun RentRoomDialog(
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
+
+                OutlinedTextField(
+                    value = occupantsStr,
+                    onValueChange = { occupantsStr = it },
+                    label = { Text("Số người ở (tính phí DV theo đầu người) (*)") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
         },
         confirmButton = {
@@ -778,26 +849,230 @@ private fun RentRoomDialog(
                 onClick = {
                     val rent = rentStr.toDoubleOrNull()
                     val deposit = depositStr.toDoubleOrNull()
-                    if (isNewTenant) {
-                        if (newFullName.isNotBlank() && startDate.isNotBlank()) {
-                            onConfirmNew(
-                                newFullName.trim(),
-                                newPhone.trim().ifEmpty { null },
-                                newIdNumber.trim().ifEmpty { null },
-                                startDate.trim(),
-                                deposit,
-                                rent
-                            )
-                        }
-                    } else {
-                        selectedTenant?.let {
-                            onConfirmExisting(it.id, startDate.trim(), deposit, rent, null)
-                        }
+                    val occupants = (occupantsStr.toIntOrNull() ?: 1).coerceAtLeast(1)
+                    if (fullName.isNotBlank() && startDate.isNotBlank()) {
+                        onConfirm(
+                            fullName.trim(),
+                            phone.trim().ifEmpty { null },
+                            idNumber.trim().ifEmpty { null },
+                            startDate.trim(),
+                            deposit,
+                            rent,
+                            occupants
+                        )
                     }
                 },
-                enabled = if (isNewTenant) newFullName.isNotBlank() && startDate.isNotBlank() else selectedTenant != null
+                enabled = fullName.isNotBlank() && startDate.isNotBlank() && (occupantsStr.toIntOrNull() ?: 0) >= 1
             ) {
                 Text("Ký hợp đồng")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Hủy")
+            }
+        }
+    )
+}
+
+@Composable
+private fun EditRoomDialog(
+    room: RoomItemUiModel,
+    onDismiss: () -> Unit,
+    onConfirm: (
+        code: String,
+        price: Double,
+        block: String?,
+        floor: Int?,
+        area: Double?,
+        desc: String?,
+        onError: (String) -> Unit
+    ) -> Unit
+) {
+    var code by remember { mutableStateOf(room.code) }
+    var priceStr by remember { mutableStateOf(room.price.toLong().toString()) }
+    var block by remember { mutableStateOf(room.block ?: "") }
+    var floorStr by remember { mutableStateOf(room.floor?.toString() ?: "") }
+    var areaStr by remember { mutableStateOf(room.areaM2?.toString() ?: "") }
+    var desc by remember { mutableStateOf(room.description ?: "") }
+    var errorMessage by remember { mutableStateOf<String?>(null) }
+    var isSubmitting by remember { mutableStateOf(false) }
+
+    AlertDialog(
+        onDismissRequest = {
+            if (!isSubmitting) onDismiss()
+        },
+        title = { Text("Sửa Thông Tin Phòng ${room.code}", fontWeight = FontWeight.Bold) },
+        text = {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                if (errorMessage != null) {
+                    Card(
+                        colors = CardDefaults.cardColors(containerColor = AlertBackground),
+                        shape = RoundedCornerShape(8.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                Icons.Default.Info,
+                                contentDescription = null,
+                                tint = AlertRed,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Text(errorMessage!!, color = AlertRed, fontSize = 13.sp)
+                        }
+                    }
+                }
+
+                OutlinedTextField(
+                    value = code,
+                    onValueChange = {
+                        code = it
+                        errorMessage = null
+                    },
+                    label = { Text("Mã phòng (*)") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = priceStr,
+                    onValueChange = {
+                        priceStr = it
+                        errorMessage = null
+                    },
+                    label = { Text("Giá thuê (VNĐ/tháng) (*)") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = block,
+                        onValueChange = { block = it },
+                        label = { Text("Dãy / Khu") },
+                        modifier = Modifier.weight(1f),
+                        singleLine = true
+                    )
+                    OutlinedTextField(
+                        value = floorStr,
+                        onValueChange = { floorStr = it },
+                        label = { Text("Tầng") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        modifier = Modifier.weight(1f),
+                        singleLine = true
+                    )
+                }
+                OutlinedTextField(
+                    value = areaStr,
+                    onValueChange = { areaStr = it },
+                    label = { Text("Diện tích (m²)") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true
+                )
+                OutlinedTextField(
+                    value = desc,
+                    onValueChange = { desc = it },
+                    label = { Text("Mô tả / Tiện nghi phòng") },
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        },
+        confirmButton = {
+            val priceVal = priceStr.toDoubleOrNull()
+            Button(
+                onClick = {
+                    if (code.isBlank()) {
+                        errorMessage = "Vui lòng nhập mã phòng"
+                        return@Button
+                    }
+                    if (priceVal == null || priceVal < 0) {
+                        errorMessage = "Giá thuê không hợp lệ"
+                        return@Button
+                    }
+                    isSubmitting = true
+                    errorMessage = null
+                    onConfirm(
+                        code.trim(),
+                        priceVal,
+                        block.trim().ifEmpty { null },
+                        floorStr.toIntOrNull(),
+                        areaStr.toDoubleOrNull(),
+                        desc.trim().ifEmpty { null }
+                    ) { error ->
+                        isSubmitting = false
+                        errorMessage = error
+                    }
+                },
+                enabled = !isSubmitting && code.isNotBlank() && priceVal != null && priceVal >= 0
+            ) {
+                if (isSubmitting) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(16.dp),
+                        color = White,
+                        strokeWidth = 2.dp
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text("Đang lưu...")
+                } else {
+                    Text("Lưu")
+                }
+            }
+        },
+        dismissButton = {
+            TextButton(
+                onClick = onDismiss,
+                enabled = !isSubmitting
+            ) {
+                Text("Hủy")
+            }
+        }
+    )
+}
+
+@Composable
+private fun UpdateOccupantsDialog(
+    room: RoomItemUiModel,
+    onDismiss: () -> Unit,
+    onConfirm: (occupants: Int) -> Unit
+) {
+    var occupantsStr by remember { mutableStateOf((room.occupants ?: 1).toString()) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Số Người Ở - Phòng ${room.code}", fontWeight = FontWeight.Bold) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    "Số người ở thực tế trong phòng dùng để tính tự động các dịch vụ thu theo đầu người (như tiền rác, nước khoán/người...).",
+                    fontSize = 13.sp,
+                    color = TextSecondary
+                )
+                OutlinedTextField(
+                    value = occupantsStr,
+                    onValueChange = { occupantsStr = it },
+                    label = { Text("Số người ở (*)") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = {
+                    val count = occupantsStr.toIntOrNull() ?: 1
+                    onConfirm(count.coerceAtLeast(1))
+                },
+                enabled = (occupantsStr.toIntOrNull() ?: 0) >= 1
+            ) {
+                Text("Cập nhật")
             }
         },
         dismissButton = {

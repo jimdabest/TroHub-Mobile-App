@@ -23,6 +23,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.uth.trohub.data.model.PropertyResponse
 import com.uth.trohub.data.model.ServicePriceResponse
@@ -45,6 +48,21 @@ fun InvoiceListScreen(
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val formatter = NumberFormat.getCurrencyInstance(Locale("vi", "VN"))
+    val lifecycleOwner = LocalLifecycleOwner.current
+
+    // Tự động nạp lại hóa đơn & chỉ số điện nước mỗi khi vào tab Hóa đơn hoặc quay lại màn hình
+    LaunchedEffect(Unit) {
+        viewModel.loadData(force = true)
+    }
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                viewModel.loadData(force = true)
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
 
     // Quản lý trạng thái mở Chi tiết hóa đơn
     var selectedInvoiceForDetail by remember { mutableStateOf<InvoiceItemUiModel?>(null) }
@@ -52,17 +70,49 @@ fun InvoiceListScreen(
     // Quản lý BottomSheet chỉnh sửa biểu giá dịch vụ
     var showEditServicePriceSheet by remember { mutableStateOf(false) }
 
+    // Quản lý Dialog tạo hóa đơn tự động
+    var showGenerateInvoicesDialog by remember { mutableStateOf(false) }
+
     // Nếu đang xem chi tiết hóa đơn, hiển thị InvoiceDetailScreen
     if (selectedInvoiceForDetail != null) {
+        val activeInvoice = uiState.invoices.find {
+            it.id == selectedInvoiceForDetail!!.id ||
+                (selectedInvoiceForDetail!!.roomId != null && it.roomId == selectedInvoiceForDetail!!.roomId && it.realInvoiceId != null)
+        } ?: selectedInvoiceForDetail!!
+        val targetId = activeInvoice.realInvoiceId ?: activeInvoice.id
+        LaunchedEffect(activeInvoice.realInvoiceId) {
+            if (activeInvoice.realInvoiceId != null && uiState.selectedInvoiceDetail?.id != activeInvoice.realInvoiceId) {
+                viewModel.loadInvoiceDetail(activeInvoice.id)
+            }
+        }
         InvoiceDetailScreen(
-            invoice = selectedInvoiceForDetail!!,
+            invoice = activeInvoice,
+            backendDetail = uiState.selectedInvoiceDetail,
+            payments = uiState.selectedInvoicePayments,
             bankName = uiState.bankName,
             bankAccount = uiState.bankAccount,
             accountOwner = uiState.accountOwner,
-            onBackClick = { selectedInvoiceForDetail = null },
+            onBackClick = {
+                selectedInvoiceForDetail = null
+                viewModel.dismissInvoiceDetail()
+            },
             onConfirmPayment = { invoiceId ->
                 viewModel.confirmPayment(invoiceId)
-                selectedInvoiceForDetail = selectedInvoiceForDetail?.copy(isPaid = true)
+                selectedInvoiceForDetail = activeInvoice.copy(isPaid = true)
+            },
+            onGenerateInvoice = activeInvoice.roomId?.let { rId ->
+                {
+                    viewModel.generateInvoices(roomIds = listOf(rId))
+                }
+            },
+            onAddItem = { desc, qty, price ->
+                viewModel.addInvoiceItem(targetId, desc, qty, price)
+            },
+            onRemoveItem = { itemId ->
+                viewModel.removeInvoiceItem(targetId, itemId)
+            },
+            onVoidPayment = { paymentId ->
+                viewModel.voidPayment(targetId, paymentId)
             }
         )
         return
@@ -77,12 +127,37 @@ fun InvoiceListScreen(
         }
     }
 
-    Scaffold { innerPadding ->
+    Scaffold(
+        floatingActionButton = {
+            ExtendedFloatingActionButton(
+                onClick = { showGenerateInvoicesDialog = true },
+                icon = {
+                    if (uiState.isGenerating) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(20.dp),
+                            color = White,
+                            strokeWidth = 2.dp
+                        )
+                    } else {
+                        Icon(Icons.Default.Add, contentDescription = null, tint = White)
+                    }
+                },
+                text = {
+                    Text(
+                        if (uiState.isGenerating) "Đang tạo HĐ..." else "Tạo HĐ Tháng",
+                        color = White,
+                        fontWeight = FontWeight.Bold
+                    )
+                },
+                containerColor = PrimaryGreen
+            )
+        }
+    ) { innerPadding ->
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .background(LightMint),
+                .background(BackgroundGray),
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
@@ -99,35 +174,67 @@ fun InvoiceListScreen(
                 )
             }
 
-            // 2. Thẻ Tóm tắt Thu Chi trong kỳ
+            // 2. Thẻ Tóm tắt Thu Chi trong kỳ (dùng Skeleton nếu đang tải và chưa có dữ liệu)
             item {
-                InvoiceSummaryCard(
-                    totalExpected = uiState.totalExpectedRevenue,
-                    totalCollected = uiState.totalCollectedRevenue,
-                    paidCount = uiState.paidCount,
-                    totalCount = uiState.invoices.size,
-                    formatter = formatter
-                )
+                if (uiState.isLoading && uiState.invoices.isEmpty()) {
+                    com.uth.trohub.ui.components.SkeletonSummaryCard()
+                } else {
+                    InvoiceSummaryCard(
+                        totalExpected = uiState.totalExpectedRevenue,
+                        totalCollected = uiState.totalCollectedRevenue,
+                        paidCount = uiState.paidCount,
+                        totalCount = uiState.invoices.size,
+                        formatter = formatter
+                    )
+                }
             }
 
             // 3. Bộ lọc trạng thái (Status Chips)
-            item {
-                Row(
-                    modifier = Modifier.horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    val filters = listOf(
-                        Triple("ALL", "Tất cả (${uiState.invoices.size})", uiState.statusFilter == "ALL"),
-                        Triple("UNPAID", "Chờ thanh toán (${uiState.invoices.size - uiState.paidCount})", uiState.statusFilter == "UNPAID"),
-                        Triple("PAID", "Đã thu tiền (${uiState.paidCount})", uiState.statusFilter == "PAID")
-                    )
-                    filters.forEach { (key, label, isSelected) ->
-                        StatusChip(
-                            text = label,
-                            backgroundColor = if (isSelected) PrimaryGreen else White,
-                            textColor = if (isSelected) White else TextSecondary,
-                            modifier = Modifier.clickable { viewModel.setStatusFilter(key) }
+            if (!uiState.isLoading || uiState.invoices.isNotEmpty()) {
+                item {
+                    Row(
+                        modifier = Modifier.horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        val filters = listOf(
+                            Triple("ALL", "Tất cả (${uiState.invoices.size})", uiState.statusFilter == "ALL"),
+                            Triple("UNPAID", "Chờ thanh toán (${uiState.invoices.size - uiState.paidCount})", uiState.statusFilter == "UNPAID"),
+                            Triple("PAID", "Đã thu tiền (${uiState.paidCount})", uiState.statusFilter == "PAID")
                         )
+                        filters.forEach { (key, label, isSelected) ->
+                            StatusChip(
+                                text = label,
+                                backgroundColor = if (isSelected) PrimaryGreen else White,
+                                textColor = if (isSelected) White else TextSecondary,
+                                modifier = Modifier.clickable { viewModel.setStatusFilter(key) }
+                            )
+                        }
+                    }
+                }
+            }
+
+            // Thông báo thành công nếu có
+            if (uiState.successMessage != null) {
+                item {
+                    Card(
+                        colors = CardDefaults.cardColors(containerColor = LightMint),
+                        shape = RoundedCornerShape(10.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(12.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = uiState.successMessage ?: "",
+                                color = PrimaryGreen,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Medium,
+                                modifier = Modifier.weight(1f)
+                            )
+                            TextButton(onClick = { viewModel.clearMessages() }) {
+                                Text("Đóng", color = PrimaryGreen, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                            }
+                        }
                     }
                 }
             }
@@ -187,8 +294,16 @@ fun InvoiceListScreen(
                     InvoiceRoomCard(
                         invoice = invoice,
                         formatter = formatter,
-                        onClick = { selectedInvoiceForDetail = invoice },
-                        onQuickPay = { viewModel.confirmPayment(invoice.id) }
+                        onClick = {
+                            selectedInvoiceForDetail = invoice
+                            viewModel.loadInvoiceDetail(invoice.id)
+                        },
+                        onQuickPay = { viewModel.confirmPayment(invoice.id) },
+                        onGenerateRoomInvoice = {
+                            invoice.roomId?.let { rId ->
+                                viewModel.generateInvoices(roomIds = listOf(rId))
+                            }
+                        }
                     )
                 }
             }
@@ -203,6 +318,49 @@ fun InvoiceListScreen(
             onDismiss = { showEditServicePriceSheet = false },
             onSaveServicePrice = { serviceId, name, type, unit, price ->
                 viewModel.updateServicePrice(serviceId, name, type, unit, price)
+            },
+            onAddServicePrice = { name, type, unit, price ->
+                viewModel.addServicePrice(name, type, unit, price)
+            },
+            onDeleteServicePrice = { serviceId ->
+                viewModel.deleteServicePrice(serviceId)
+            }
+        )
+    }
+
+    // 6. DIALOG TẠO HÓA ĐƠN TỰ ĐỘNG CHO TOÀN BỘ PHÒNG
+    if (showGenerateInvoicesDialog) {
+        AlertDialog(
+            onDismissRequest = { showGenerateInvoicesDialog = false },
+            title = {
+                Text(
+                    "Tạo Hóa Đơn Tự Động",
+                    fontWeight = FontWeight.Bold,
+                    color = TextPrimary
+                )
+            },
+            text = {
+                Text(
+                    "Hệ thống sẽ tự động tính toán tiền phòng, tiền điện, tiền nước và các phụ phí theo biểu giá hiện tại cho kỳ Tháng ${uiState.selectedMonth}/${uiState.selectedYear} cho toàn bộ các phòng đang có hợp đồng hiệu lực.\n\nBạn có muốn tiếp tục?",
+                    fontSize = 14.sp,
+                    color = TextSecondary
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showGenerateInvoicesDialog = false
+                        viewModel.generateInvoices()
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = PrimaryGreen)
+                ) {
+                    Text("Tạo ngay", color = White, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showGenerateInvoicesDialog = false }) {
+                    Text("Hủy", color = TextSecondary)
+                }
             }
         )
     }
@@ -377,8 +535,10 @@ private fun InvoiceRoomCard(
     invoice: InvoiceItemUiModel,
     formatter: NumberFormat,
     onClick: () -> Unit,
-    onQuickPay: () -> Unit
+    onQuickPay: () -> Unit,
+    onGenerateRoomInvoice: () -> Unit = {}
 ) {
+    val isPendingInvoice = invoice.realInvoiceId == null
     val formattedTotal = try {
         formatter.format(invoice.totalAmount)
     } catch (_: Exception) {
@@ -416,15 +576,31 @@ private fun InvoiceRoomCard(
                         color = TextPrimary
                     )
                     Text(
-                        text = "Tiền phòng: ${formatter.format(invoice.roomRent)} • Điện: ${invoice.electricUsage.toInt()} kWh",
+                        text = if (invoice.totalBackendAmount != null) {
+                            "Tổng cần thu: ${formatter.format(invoice.totalAmount)} • ${invoice.period}"
+                        } else {
+                            "Dự kiến • Điện: ${invoice.electricUsage.toInt()} kWh • Nước: ${invoice.waterUsage.toInt()} m³"
+                        },
                         fontSize = 12.sp,
                         color = TextSecondary
                     )
                 }
                 StatusChip(
-                    text = if (invoice.isPaid) "✓ Đã thu" else "Chưa thu",
-                    backgroundColor = if (invoice.isPaid) LightMint else AlertBackground,
-                    textColor = if (invoice.isPaid) PrimaryGreen else AlertRed
+                    text = when {
+                        invoice.isPaid -> "✓ Đã thu"
+                        isPendingInvoice -> "Chưa lập HĐ"
+                        else -> "Chưa thu"
+                    },
+                    backgroundColor = when {
+                        invoice.isPaid -> LightMint
+                        isPendingInvoice -> androidx.compose.ui.graphics.Color(0xFFFEF3C7)
+                        else -> AlertBackground
+                    },
+                    textColor = when {
+                        invoice.isPaid -> PrimaryGreen
+                        isPendingInvoice -> androidx.compose.ui.graphics.Color(0xFFB45309)
+                        else -> AlertRed
+                    }
                 )
             }
 
@@ -438,12 +614,22 @@ private fun InvoiceRoomCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column {
-                    Text("Tổng cần thu", fontSize = 11.sp, color = TextSecondary)
+                    Text(if (isPendingInvoice) "Tạm tính" else "Tổng cần thu", fontSize = 11.sp, color = TextSecondary)
                     Text(formattedTotal, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = PrimaryGreen)
                 }
 
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (!invoice.isPaid) {
+                    if (isPendingInvoice) {
+                        OutlinedButton(
+                            onClick = onGenerateRoomInvoice,
+                            shape = RoundedCornerShape(6.dp),
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                            modifier = Modifier.height(32.dp)
+                        ) {
+                            Text("Lập HĐ", fontSize = 11.sp, color = PrimaryGreen)
+                        }
+                        Spacer(Modifier.width(8.dp))
+                    } else if (!invoice.isPaid) {
                         OutlinedButton(
                             onClick = onQuickPay,
                             shape = RoundedCornerShape(6.dp),
@@ -476,19 +662,34 @@ private fun EditServicePriceBottomSheet(
     servicePrices: List<ServicePriceResponse>,
     formatter: NumberFormat,
     onDismiss: () -> Unit,
-    onSaveServicePrice: (serviceId: String, name: String, type: String, unit: String, price: Double) -> Unit
+    onSaveServicePrice: (serviceId: String, name: String, type: String, unit: String, price: Double) -> Unit,
+    onAddServicePrice: (name: String, type: String, unit: String?, price: Double) -> Unit,
+    onDeleteServicePrice: (serviceId: String) -> Unit
 ) {
-    // Biểu giá mẫu mặc định nếu backend chưa có
-    val displayPrices = if (servicePrices.isNotEmpty()) servicePrices else listOf(
-        ServicePriceResponse("sp-1", "", "Điện sinh hoạt", "ELECTRIC", "kWh", 3500.0, true),
-        ServicePriceResponse("sp-2", "", "Nước sinh hoạt", "WATER", "m³", 20000.0, true),
-        ServicePriceResponse("sp-3", "", "Rác & Vệ sinh", "FIXED", "tháng", 50000.0, true),
-        ServicePriceResponse("sp-4", "", "Wifi Internet", "FIXED", "phòng/tháng", 100000.0, true)
+    var isAddingNew by remember { mutableStateOf(false) }
+    var editingPrice by remember { mutableStateOf<ServicePriceResponse?>(null) }
+    var deletingService by remember { mutableStateOf<ServicePriceResponse?>(null) }
+
+    // State cho Form chỉnh sửa / thêm mới
+    var formName by remember { mutableStateOf("") }
+    var formType by remember { mutableStateOf("ELECTRIC") }
+    var formUnit by remember { mutableStateOf("kWh") }
+    var formPriceStr by remember { mutableStateOf("") }
+
+    val quickTemplates = listOf(
+        Triple("⚡ Điện sinh hoạt", "ELECTRIC", "3500"),
+        Triple("💧 Nước sinh hoạt", "WATER", "20000"),
+        Triple("🗑️ Rác sinh hoạt", "PER_PERSON", "30000"),
+        Triple("📶 Wifi Internet", "FIXED", "100000"),
+        Triple("🛵 Gửi xe máy", "PER_PERSON", "100000")
     )
 
-    var editingPrice by remember { mutableStateOf<ServicePriceResponse?>(null) }
-    var inputPriceStr by remember { mutableStateOf("") }
-    var inputUnit by remember { mutableStateOf("") }
+    val typeOptions = listOf(
+        Triple("ELECTRIC", "⚡ Theo số điện", "kWh"),
+        Triple("WATER", "💧 Theo khối nước", "m³"),
+        Triple("PER_PERSON", "👥 Theo đầu người", "người/tháng"),
+        Triple("FIXED", "🏷️ Cố định phòng", "phòng/tháng")
+    )
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -507,61 +708,43 @@ private fun EditServicePriceBottomSheet(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = "Cài Đặt Biểu Giá Dịch Vụ",
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 18.sp,
-                    color = TextPrimary
-                )
-                IconButton(onClick = onDismiss) {
-                    Icon(Icons.Default.Close, contentDescription = "Đóng")
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        text = "Cài Đặt Biểu Giá Dịch Vụ",
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 18.sp,
+                        color = TextPrimary
+                    )
+                    Text(
+                        text = "Quản lý đơn giá điện, nước, rác, wifi... cho khu trọ.",
+                        fontSize = 12.sp,
+                        color = TextSecondary
+                    )
                 }
-            }
 
-            Text(
-                text = "Chạm vào một dịch vụ để điều chỉnh đơn giá tính toán cho hóa đơn.",
-                fontSize = 12.sp,
-                color = TextSecondary
-            )
-
-            // Danh sách các dịch vụ hiện có
-            displayPrices.forEach { service ->
-                val isEditing = editingPrice?.id == service.id
-                Card(
-                    colors = CardDefaults.cardColors(
-                        containerColor = if (isEditing) LightMint else White
-                    ),
-                    shape = RoundedCornerShape(10.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable {
-                            editingPrice = service
-                            inputPriceStr = service.unitPrice.toLong().toString()
-                            inputUnit = service.unit ?: ""
-                        }
-                ) {
-                    Row(
-                        modifier = Modifier.padding(14.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(Modifier.weight(1f)) {
-                            Text(service.name, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = TextPrimary)
-                            Text("Đơn vị: ${service.unit ?: "Lần"} • Loại: ${service.type}", fontSize = 11.sp, color = TextSecondary)
-                        }
-                        Text(
-                            text = formatter.format(service.unitPrice),
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 15.sp,
-                            color = PrimaryGreen
-                        )
-                        Spacer(Modifier.width(8.dp))
-                        Icon(Icons.Default.Edit, contentDescription = null, tint = PrimaryGreen, modifier = Modifier.size(16.dp))
+                TextButton(
+                    onClick = {
+                        editingPrice = null
+                        formName = ""
+                        formType = "ELECTRIC"
+                        formUnit = "kWh"
+                        formPriceStr = ""
+                        isAddingNew = !isAddingNew
                     }
+                ) {
+                    Icon(
+                        if (isAddingNew) Icons.Default.Close else Icons.Default.Add,
+                        null,
+                        tint = PrimaryGreen,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(Modifier.width(4.dp))
+                    Text(if (isAddingNew) "Đóng" else "Thêm mới", color = PrimaryGreen, fontWeight = FontWeight.Bold)
                 }
             }
 
-            // Khung nhập đơn giá mới khi chọn một dịch vụ
-            if (editingPrice != null) {
+            // Khung Form Thêm mới hoặc Chỉnh sửa dịch vụ
+            if (isAddingNew || editingPrice != null) {
                 Card(
                     colors = CardDefaults.cardColors(containerColor = LightMint.copy(alpha = 0.5f)),
                     shape = RoundedCornerShape(12.dp),
@@ -569,25 +752,91 @@ private fun EditServicePriceBottomSheet(
                 ) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text(
-                            text = "Chỉnh sửa: ${editingPrice!!.name}",
+                            text = if (isAddingNew) "Thêm Dịch Vụ Mới" else "Chỉnh Sửa: ${editingPrice!!.name}",
                             fontWeight = FontWeight.Bold,
-                            fontSize = 14.sp,
+                            fontSize = 15.sp,
                             color = PrimaryGreen
                         )
 
+                        if (isAddingNew) {
+                            Text("Gợi ý nhanh:", fontSize = 11.sp, color = TextSecondary)
+                            Row(
+                                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                quickTemplates.forEach { (tmplName, tmplType, tmplPrice) ->
+                                    Box(
+                                        modifier = Modifier
+                                            .background(White, RoundedCornerShape(12.dp))
+                                            .clickable {
+                                                formName = tmplName.substring(2).trim()
+                                                formType = tmplType
+                                                formPriceStr = tmplPrice
+                                                formUnit = when (tmplType) {
+                                                    "ELECTRIC" -> "kWh"
+                                                    "WATER" -> "m³"
+                                                    "PER_PERSON" -> "người/tháng"
+                                                    else -> "phòng/tháng"
+                                                }
+                                            }
+                                            .padding(horizontal = 8.dp, vertical = 4.dp)
+                                    ) {
+                                        Text(tmplName, fontSize = 11.sp, color = PrimaryGreen, fontWeight = FontWeight.Medium)
+                                    }
+                                }
+                            }
+                        }
+
                         OutlinedTextField(
-                            value = inputPriceStr,
-                            onValueChange = { inputPriceStr = it },
-                            label = { Text("Đơn giá mới (VNĐ)") },
+                            value = formName,
+                            onValueChange = { formName = it },
+                            label = { Text("Tên dịch vụ (*)") },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+
+                        Text("Cách tính phí (*):", fontSize = 12.sp, color = TextSecondary)
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            typeOptions.chunked(2).forEach { rowOptions ->
+                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+                                    rowOptions.forEach { (typeKey, typeLabel, defaultUnit) ->
+                                        val isSelected = formType == typeKey
+                                        Box(
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .background(if (isSelected) PrimaryGreen else White, RoundedCornerShape(8.dp))
+                                                .clickable {
+                                                    formType = typeKey
+                                                    formUnit = defaultUnit
+                                                }
+                                                .padding(vertical = 8.dp, horizontal = 6.dp),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Text(
+                                                typeLabel,
+                                                fontSize = 11.sp,
+                                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+                                                color = if (isSelected) White else PrimaryGreen
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        OutlinedTextField(
+                            value = formPriceStr,
+                            onValueChange = { formPriceStr = it },
+                            label = { Text("Đơn giá (VNĐ) (*)") },
                             singleLine = true,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             modifier = Modifier.fillMaxWidth()
                         )
 
                         OutlinedTextField(
-                            value = inputUnit,
-                            onValueChange = { inputUnit = it },
-                            label = { Text("Đơn vị tính (kWh, m³, tháng...)") },
+                            value = formUnit,
+                            onValueChange = { formUnit = it },
+                            label = { Text("Đơn vị tính (VD: kWh, m³, tháng)") },
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth()
                         )
@@ -595,25 +844,28 @@ private fun EditServicePriceBottomSheet(
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Button(
                                 onClick = {
-                                    val newP = inputPriceStr.toDoubleOrNull() ?: editingPrice!!.unitPrice
-                                    val unitToSave = inputUnit.trim().ifEmpty { editingPrice!!.unit ?: "Lần" }
-                                    onSaveServicePrice(
-                                        editingPrice!!.id,
-                                        editingPrice!!.name,
-                                        editingPrice!!.type,
-                                        unitToSave,
-                                        newP
-                                    )
-                                    editingPrice = null
+                                    val price = formPriceStr.toDoubleOrNull() ?: 0.0
+                                    val unitToSave = formUnit.trim().ifEmpty { "Lần" }
+                                    if (isAddingNew) {
+                                        onAddServicePrice(formName.trim(), formType, unitToSave, price)
+                                        isAddingNew = false
+                                    } else {
+                                        onSaveServicePrice(editingPrice!!.id, formName.trim(), formType, unitToSave, price)
+                                        editingPrice = null
+                                    }
                                 },
+                                enabled = formName.isNotBlank() && (formPriceStr.toDoubleOrNull() ?: -1.0) >= 0,
                                 modifier = Modifier.weight(1f),
                                 colors = ButtonDefaults.buttonColors(containerColor = PrimaryGreen)
                             ) {
-                                Text("Lưu / Cập Nhật")
+                                Text(if (isAddingNew) "Thêm Dịch Vụ" else "Lưu Cập Nhật")
                             }
 
                             OutlinedButton(
-                                onClick = { editingPrice = null },
+                                onClick = {
+                                    isAddingNew = false
+                                    editingPrice = null
+                                },
                                 modifier = Modifier.weight(0.5f)
                             ) {
                                 Text("Hủy")
@@ -623,8 +875,117 @@ private fun EditServicePriceBottomSheet(
                 }
             }
 
+            // Danh sách các dịch vụ hiện có
+            if (servicePrices.isEmpty() && !isAddingNew) {
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = LightMint.copy(alpha = 0.4f)),
+                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(
+                            text = "Chưa có biểu giá dịch vụ nào được thiết lập.\nBấm '+ Thêm mới' phía trên để cài đặt!",
+                            fontSize = 13.sp,
+                            color = TextSecondary,
+                            textAlign = TextAlign.Center
+                        )
+                    }
+                }
+            } else {
+                servicePrices.forEach { service ->
+                    val isCurrentEditing = editingPrice?.id == service.id
+                    val (typeLabel, typeColor) = when (service.type) {
+                        "ELECTRIC" -> Pair("⚡ Điện công tơ", PrimaryGreen)
+                        "WATER" -> Pair("💧 Nước đồng hồ", PrimaryGreen)
+                        "PER_PERSON" -> Pair("👥 Theo đầu người", PrimaryGreen)
+                        "FIXED" -> Pair("🏷️ Cố định phòng", PrimaryGreen)
+                        else -> Pair(service.type, PrimaryGreen)
+                    }
+
+                    Card(
+                        colors = CardDefaults.cardColors(
+                            containerColor = if (isCurrentEditing) LightMint else White
+                        ),
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(14.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(Modifier.weight(1f)) {
+                                Text(service.name, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = TextPrimary)
+                                Spacer(Modifier.height(2.dp))
+                                StatusChip(
+                                    text = typeLabel,
+                                    backgroundColor = LightMint,
+                                    textColor = typeColor
+                                )
+                            }
+                            Column(horizontalAlignment = Alignment.End) {
+                                Text(
+                                    text = formatter.format(service.unitPrice),
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 15.sp,
+                                    color = PrimaryGreen
+                                )
+                                Text("/ ${service.unit ?: "kỳ"}", fontSize = 11.sp, color = TextSecondary)
+                            }
+                            Spacer(Modifier.width(8.dp))
+                            IconButton(
+                                onClick = {
+                                    isAddingNew = false
+                                    editingPrice = service
+                                    formName = service.name
+                                    formType = service.type
+                                    formUnit = service.unit ?: ""
+                                    formPriceStr = service.unitPrice.toLong().toString()
+                                },
+                                modifier = Modifier.size(32.dp)
+                            ) {
+                                Icon(Icons.Default.Edit, contentDescription = "Sửa", tint = PrimaryGreen, modifier = Modifier.size(16.dp))
+                            }
+                            IconButton(
+                                onClick = { deletingService = service },
+                                modifier = Modifier.size(32.dp)
+                            ) {
+                                Icon(Icons.Default.DeleteOutline, contentDescription = "Xóa", tint = AlertRed, modifier = Modifier.size(16.dp))
+                            }
+                        }
+                    }
+                }
+            }
+
             Spacer(Modifier.height(30.dp))
         }
+    }
+
+    if (deletingService != null) {
+        val s = deletingService!!
+        AlertDialog(
+            onDismissRequest = { deletingService = null },
+            title = { Text("Xác nhận xóa dịch vụ", fontWeight = FontWeight.Bold) },
+            text = { Text("Bạn có chắc muốn xóa dịch vụ '${s.name}'? Khoản phí này sẽ không còn xuất hiện trong các hóa đơn tạo sau này.") },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        onDeleteServicePrice(s.id)
+                        deletingService = null
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = AlertRed)
+                ) {
+                    Text("Xóa")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { deletingService = null }) {
+                    Text("Hủy")
+                }
+            }
+        )
     }
 }
 

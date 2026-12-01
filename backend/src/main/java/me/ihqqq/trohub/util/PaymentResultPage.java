@@ -34,6 +34,15 @@ public final class PaymentResultPage {
                 ? "<p class=\"meta\">Mã giao dịch: " + HtmlUtils.htmlEscape(String.valueOf(txnRef))
                 + (amount != null ? "<br>Số tiền: " + amount.toBigInteger() + " đ" : "") + "</p>"
                 : "";
+        String deepLinkParam = (validSignature && success) ? "status=success" : "status=failed";
+        String actionButton = """
+                <a href="trohub://payment-result?%s" style="display:inline-block;margin-top:20px;padding:12px 24px;background:%s;color:#fff;text-decoration:none;border-radius:8px;font-weight:bold;font-size:14px">Quay lại ứng dụng TroHub</a>
+                <script>
+                    setTimeout(function() {
+                        window.location.href = "trohub://payment-result?%s";
+                    }, 1000);
+                </script>
+                """.formatted(deepLinkParam, color, deepLinkParam);
         return """
                 <!DOCTYPE html>
                 <html lang="vi"><head><meta charset="utf-8">
@@ -45,7 +54,7 @@ public final class PaymentResultPage {
                 h1{font-size:20px;margin:0 0 12px;color:%s}
                 p{color:#444;line-height:1.5;margin:8px 0}
                 .meta{font-size:13px;color:#777}
-                </style></head><body><div class="card"><h1>%s</h1><p>%s</p>%s</div></body></html>
-                """.formatted(color, title, detail, extra);
+                </style></head><body><div class="card"><h1>%s</h1><p>%s</p>%s%s</div></body></html>
+                """.formatted(color, title, detail, extra, actionButton);
     }
 }

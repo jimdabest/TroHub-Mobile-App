@@ -49,29 +49,20 @@ object RetrofitClient {
             chain.proceed(request)
         } catch (e: IOException) {
             val currentHost = request.url.host
-            val fallbackCandidates = listOf("192.168.2.168", "10.0.2.2", "127.0.0.1")
+            val fallbackCandidates = listOf("192.168.2.167", "10.0.2.2", "127.0.0.1")
                 .filter { it != currentHost }
 
-            var lastError: IOException = e
             for (candidateHost in fallbackCandidates) {
                 try {
-                    val fallbackUrl = request.url.newBuilder()
-                        .host(candidateHost)
-                        .build()
-                    val fallbackRequest = request.newBuilder()
-                        .url(fallbackUrl)
-                        .build()
-                    val response = chain.proceed(fallbackRequest)
-                    if (response.isSuccessful || response.code in 200..499) {
-                        val updatedBase = "${request.url.scheme}://$candidateHost:${request.url.port}/api/v1/"
-                        TokenManager.saveBaseUrl(updatedBase)
-                        return@Interceptor response
-                    }
-                } catch (retryEx: IOException) {
-                    lastError = retryEx
-                }
+                    val socket = java.net.Socket()
+                    socket.connect(java.net.InetSocketAddress(candidateHost, request.url.port), 1000)
+                    socket.close()
+                    val updatedBase = "${request.url.scheme}://$candidateHost:${request.url.port}/api/v1/"
+                    TokenManager.saveBaseUrl(updatedBase)
+                    break
+                } catch (_: Exception) { }
             }
-            throw lastError
+            throw e
         }
     }
 
@@ -81,8 +72,8 @@ object RetrofitClient {
         .addInterceptor(authInterceptor)
         .addInterceptor(loggingInterceptor)
         .connectTimeout(5, TimeUnit.SECONDS)
-        .readTimeout(10, TimeUnit.SECONDS)
-        .writeTimeout(10, TimeUnit.SECONDS)
+        .readTimeout(20, TimeUnit.SECONDS)
+        .writeTimeout(20, TimeUnit.SECONDS)
         .retryOnConnectionFailure(true)
         .build()
 
@@ -122,5 +113,25 @@ object RetrofitClient {
 
     val servicePriceApi: ServicePriceApiService by lazy {
         retrofit.create(ServicePriceApiService::class.java)
+    }
+
+    val invoiceApi: InvoiceApiService by lazy {
+        retrofit.create(InvoiceApiService::class.java)
+    }
+
+    val meterReadingApi: MeterReadingApiService by lazy {
+        retrofit.create(MeterReadingApiService::class.java)
+    }
+
+    val paymentApi: PaymentApiService by lazy {
+        retrofit.create(PaymentApiService::class.java)
+    }
+
+    val revenueReportApi: RevenueReportApiService by lazy {
+        retrofit.create(RevenueReportApiService::class.java)
+    }
+
+    val tenantPortalApi: TenantPortalApiService by lazy {
+        retrofit.create(TenantPortalApiService::class.java)
     }
 }
