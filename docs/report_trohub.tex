@@ -11,16 +11,17 @@
 % GÓI CẤU HÌNH ĐỊNH DẠNG TRANG & LỀ (Chuẩn A4: Trái 3.5cm, Phải 2cm, Trên 2cm, Dưới 2cm)
 % ==============================================================================
 \usepackage[left=3.5cm,right=2.0cm,top=2.0cm,bottom=2.0cm]{geometry}
-\usepackage{indentfirst} % Thụt đầu dòng đoạn đầu tiên
+\usepackage{indentfirst}
 \setlength{\parindent}{1.0cm}
 \setlength{\parskip}{6pt}
-\renewcommand{\baselinestretch}{1.3} % Dãn dòng 1.3
+\renewcommand{\baselinestretch}{1.3}
 
 % ==============================================================================
 % CÁC GÓI TOÁN HỌC, ĐỒ HỌA, BẢNG BIỂU & ĐỊNH DẠNG
 % ==============================================================================
 \usepackage{amsmath,amssymb,amsfonts}
 \usepackage{graphicx}
+\usepackage{float}
 \usepackage{booktabs}
 \usepackage{array}
 \usepackage{longtable}
@@ -38,11 +39,12 @@
 % Cấu hình Header và Footer
 \pagestyle{fancy}
 \fancyhf{}
-\fancyhead[L]{\small\slshape Báo Cáo Đề Tài: Ứng Dụng Quản Lý Nhà Trọ Trọ Hub}
+\fancyhead[L]{\small\slshape Báo Cáo Đồ Án Môn Học: Hệ Thống Quản Lý Nhà Trọ Trọ Hub}
 \fancyhead[R]{\small\slshape UTH - 2026}
 \fancyfoot[C]{\thepage}
 \renewcommand{\headrulewidth}{0.5pt}
 \renewcommand{\footrulewidth}{0.3pt}
+\setlength{\headheight}{15pt}
 
 % Định dạng tiêu đề chương, mục
 \usepackage{titlesec}
@@ -59,168 +61,256 @@
 \begin{document}
 
 % ------------------------------------------------------------------------------
-% TRANG BÌA CHÍNH (BÌA NGOÀI)
+% TRANG 1 (BÌA): TRANG BÌA CHÍNH THEO QUY ĐỊNH 03 TRANG ĐẦU MÔN HỌC
 % ------------------------------------------------------------------------------
 \begin{titlepage}
     \begin{tikzpicture}[remember picture, overlay]
-        \draw[line width = 3pt, color = black] 
-            ($(current page.north west) + (2.5cm,-1.5cm)$) 
-            rectangle 
+        \draw[line width = 3pt, color = black]
+            ($(current page.north west) + (2.5cm,-1.5cm)$)
+            rectangle
             ($(current page.south east) + (-1.5cm,1.5cm)$);
-        \draw[line width = 1pt, color = black] 
-            ($(current page.north west) + (2.6cm,-1.6cm)$) 
-            rectangle 
+        \draw[line width = 1pt, color = black]
+            ($(current page.north west) + (2.6cm,-1.6cm)$)
+            rectangle
             ($(current page.south east) + (-1.4cm,1.4cm)$);
     \end{tikzpicture}
 
     \begin{center}
         \fontsize{13pt}{15pt}\selectfont
-        \textbf{BỘ GIAO THÔNG VẬN TẢI}\\
         \textbf{TRƯỜNG ĐẠI HỌC GIAO THÔNG VẬN TẢI TP. HỒ CHÍ MINH}\\
-        \textbf{KHOA CÔNG NGHỆ THÔNG TIN}\\[0.8cm]
+        \textbf{VIỆN CÔNG NGHỆ THÔNG TIN VÀ ĐIỆN, ĐIỆN TỬ}\\[0.7cm]
 
-        % Chèn Logo Trường Đại học Giao thông Vận tải TP.HCM (UTH)
-        \includegraphics[width=4.2cm]{logo_uth}\\[0.8cm]
+        \includegraphics[width=4.0cm]{logo_uth}\\[0.7cm]
 
         \fontsize{16pt}{19pt}\selectfont
-        \textbf{BÁO CÁO MÔN HỌC}\\[0.3cm]
-        \textbf{LẬP TRÌNH ỨNG DỤNG DI ĐỘNG NÂNG CAO}\\[0.8cm]
+        \textbf{BÁO CÁO ĐỒ ÁN MÔN HỌC}\\[0.25cm]
+        \textbf{LẬP TRÌNH ỨNG DỤNG DI ĐỘNG}\\[0.7cm]
 
-        \fontsize{15pt}{18pt}\selectfont
-        \textbf{ĐỀ TÀI:}\\[0.3cm]
-        \fontsize{19pt}{23pt}\selectfont
-        \textbf{\textcolor{blue!80!black}{XÂY DỰNG ỨNG DỤNG QUẢN LÝ NHÀ TRỌ "TRỌ HUB" TRÊN NỀN TẢNG ANDROID}}\\[1.2cm]
+        \fontsize{14.5pt}{17pt}\selectfont
+        \textbf{ĐỀ TÀI:}\\[0.25cm]
+        \fontsize{17.5pt}{22pt}\selectfont
+        \textbf{\textcolor{blue!80!black}{XÂY DỰNG HỆ THỐNG QUẢN LÝ NHÀ TRỌ THÔNG MINH "TRỌ HUB"}}\\
+        \fontsize{11.5pt}{14pt}\selectfont
+        \textbf{(ANDROID JETPACK COMPOSE, WEB ADMIN DASHBOARD REACT \& SPRING BOOT API)}\\[0.9cm]
     \end{center}
 
-    \vspace{0.6cm}
+    \vspace{0.3cm}
     \begin{center}
-        \fontsize{11.5pt}{16pt}\selectfont
-        \begin{tabular}{l@{\hspace{1.2cm}}l@{\hspace{0.4cm}}l}
-            \textbf{GIẢNG VIÊN HƯỚNG DẪN} & \multicolumn{2}{l}{\textbf{SINH VIÊN THỰC HIỆN}} \\[0.3cm]
-            \textbf{ThS. Trương Quang Tuấn} & \textbf{Mai Nguyễn Đăng Khoa;} & \textbf{MSSV: 2251120423} \\[0.2cm]
-            \textbf{TS. Đặng Nhân Cách}     & \textbf{Vũ Nguyễn Phương;}     & \textbf{MSSV: 2251120437} \\[0.2cm]
-                                            & \textbf{Lê Nguyễn Minh Phúc;}  & \textbf{MSSV: 2251120040} \\
-        \end{tabular}
-    \end{center}
-
-    \vfill
-
-    \begin{center}
-        \fontsize{13pt}{15pt}\selectfont
-        \textbf{TP. HỒ CHÍ MINH, THÁNG 11 NĂM 2026}
-    \end{center}
-\end{titlepage}
-
-% ------------------------------------------------------------------------------
-% TRANG BÌA PHỤ (BÌA TRONG)
-% ------------------------------------------------------------------------------
-\begin{titlepage}
-    \begin{tikzpicture}[remember picture, overlay]
-        \draw[line width = 1.5pt, color = black] 
-            ($(current page.north west) + (2.5cm,-1.5cm)$) 
-            rectangle 
-            ($(current page.south east) + (-1.5cm,1.5cm)$);
-    \end{tikzpicture}
-
-    \begin{center}
-        \fontsize{13pt}{15pt}\selectfont
-        \textbf{TRƯỜNG ĐẠI HỌC GIAO THÔNG VẬN TẢI TP. HỒ CHÍ MINH}\\
-        \textbf{VIỆN CÔNG NGHỆ THÔNG TIN VÀ KINH TẾ SỐ}\\[0.8cm]
-
-        % Chèn Logo Trường Đại học Giao thông Vận tải TP.HCM (UTH)
-        \includegraphics[width=4.0cm]{logo_uth}\\[0.8cm]
-
-        \fontsize{16pt}{18pt}\selectfont
-        \textbf{BÁO CÁO ĐỒ ÁN MÔN HỌC}\\[0.8cm]
-
-        \fontsize{17pt}{21pt}\selectfont
-        \textbf{NGHIÊN CỨU VÀ PHÁT TRIỂN HỆ THỐNG QUẢN LÝ NHÀ TRỌ THÔNG MINH TRỌ HUB}\\
-        \fontsize{12pt}{14pt}\selectfont
-        \textbf{(ÁP DỤNG KOTLIN, JETPACK COMPOSE MATERIAL 3 VÀ SPRING BOOT RESTFUL API)}\\[1.2cm]
-    \end{center}
-
-    \vspace{0.4cm}
-    \begin{center}
-        \fontsize{11pt}{15pt}\selectfont
-        \begin{tabular}{l@{\hspace{1.2cm}}l@{\hspace{0.4cm}}l}
+        \fontsize{11pt}{16pt}\selectfont
+        \begin{tabular}{l@{\hspace{1.0cm}}l@{\hspace{0.4cm}}l}
             \textbf{GIẢNG VIÊN HƯỚNG DẪN} & \multicolumn{2}{l}{\textbf{SINH VIÊN THỰC HIỆN}} \\[0.25cm]
-            \textbf{ThS. Trương Quang Tuấn} & \textbf{Mai Nguyễn Đăng Khoa;} & \textbf{MSSV: 2251120423} \\[0.15cm]
-            \textbf{TS. Đặng Nhân Cách}     & \textbf{Vũ Nguyễn Phương;}     & \textbf{MSSV: 2251120437} \\[0.15cm]
-                                            & \textbf{Lê Nguyễn Minh Phúc;}  & \textbf{MSSV: 2251120040} \\
+            \textbf{ThS. Trương Quang Tuấn} & \textbf{Phạm Nguyễn;}      & \textbf{MSSV: 082206016362} \\[0.2cm]
+            \textbf{TS. Đặng Nhân Cách}     & \textbf{Trần Vân Phi;}     & \textbf{MSSV: [Điền MSSV]} \\[0.2cm]
+                                            & \textbf{Nguyễn Thái Khang;} & \textbf{MSSV: [Điền MSSV]} \\
         \end{tabular}
     \end{center}
-    \vspace{0.2cm}
-
-    \begin{flushleft}
-        \fontsize{12pt}{15pt}\selectfont
-        \hspace{1.5cm}\textbf{Hội đồng chấm:}\\[0.3cm]
-        \hspace{1.5cm}1. Cán bộ chấm 1: ....................................................\hspace{1.5cm}\\[0.3cm]
-        \hspace{1.5cm}2. Cán bộ chấm 2: ....................................................\hspace{1.5cm}\\[0.6cm]
-        \hspace{1.5cm}\textbf{Điểm đánh giá:}\\[0.3cm]
-        \hspace{1.5cm}- Bằng số: .................... - Bằng chữ: ....................\hspace{1.5cm}
-    \end{flushleft}
 
     \vfill
 
     \begin{center}
-        \fontsize{13pt}{15pt}\selectfont
-        \textbf{TP. HỒ CHÍ MINH, NĂM 2026}
+        \fontsize{12.5pt}{15pt}\selectfont
+        \textbf{TP. HỒ CHÍ MINH, THÁNG 12 NĂM 2026}
     \end{center}
 \end{titlepage}
 
 % ==============================================================================
-% PHẦN ĐÁNH SỐ TRANG LA MÃ (TRANG THỦ TỤC & DANH MỤC)
+% TRANG 2 (TRANG 01 TRONG MẪU HƯỚNG DẪN): THÔNG TIN NHÓM & ĐỊNH HƯỚNG ĐỀ TÀI
 % ==============================================================================
-\pagenumbering{roman}
+\pagenumbering{arabic}
 \setcounter{page}{1}
 
-% ------------------------------------------------------------------------------
-% LỜI CAM ĐOAN
-% ------------------------------------------------------------------------------
+\begingroup
+\setlength{\parskip}{3pt}
+\renewcommand{\baselinestretch}{1.15}
+\small
+\thispagestyle{plain}
+
+\noindent\textbf{\fontsize{12pt}{14pt}\selectfont Thông tin nhóm}
+\vspace{2pt}
+
+\noindent Kho mã nguồn chung của nhóm: \url{https://github.com/jimdabest/TroHub-Mobile-App}
+
+\begin{table}[H]
+    \centering
+    \footnotesize
+    \renewcommand{\arraystretch}{1.15}
+    \caption{Bảng phân công công việc của các thành viên}
+    \label{tab:team_assignment}
+    \begin{tabular}{|p{2.2cm}|p{3.0cm}|p{9.4cm}|}
+        \hline
+        \multicolumn{3}{|c|}{\textbf{BẢNG PHÂN CÔNG CÔNG VIỆC CỦA CÁC THÀNH VIÊN}} \\
+        \hline
+        \centering\textbf{MSSV} & \centering\textbf{TÊN} & \centering\arraybackslash\textbf{NHIỆM VỤ} \\
+        \hline
+        082206016362 & Phạm Nguyễn &
+        - Front-end Mobile: thiết kế giao diện Kotlin, Jetpack Compose M3, MVVM.\newline
+        - Lưu trữ Offline-First: Room SQLite (6 Entities), Repository, WorkManager.\newline
+        - Chức năng Chủ trọ: Trang chủ, Phòng (Optimistic UI), Khách thuê, Ghi điện nước, Hóa đơn tự động, VietQR/VNPay/MoMo Deep Link, Biểu đồ cột doanh thu.\newline
+        - Chức năng Khách thuê: Cổng Khách thuê, thanh toán trực tuyến.\newline
+        - Chuẩn hóa UI/UX (\texttt{InputBorder}, Skeleton Shimmer), kiểm thử thiết bị thật \& soạn báo cáo. \\
+        \hline
+        {[}Điền MSSV{]} & Trần Vân Phi &
+        - Back-end Server: Spring Boot (Java 21 LTS), PostgreSQL.\newline
+        - Thiết kế cơ sở dữ liệu \& 9 phiên bản Flyway Migration (\texttt{V1}--\texttt{V9}).\newline
+        - Xây dựng 17 REST Controllers (Auth/JWT/OTP, Property, Room, Tenant, Contract, MeterReading, Invoice, Sync, TenantPortal, RevenueReport).\newline
+        - Xây dựng cụm API Quản trị hệ thống (\texttt{/admin/*}), \texttt{AdminAuditLog} \& \texttt{ModerationFlag}.\newline
+        - Tích hợp VNPay/MoMo Sandbox, \texttt{ClientIpUtils} \& \texttt{PaymentResultPage}. \\
+        \hline
+        {[}Điền MSSV{]} & Nguyễn Thái Khang &
+        - Web Admin Dashboard: React 19, TypeScript 5.9, Vite 7, React Router 7, Axios.\newline
+        - Xác thực \& phân quyền System ADMIN (\texttt{/login}, \texttt{ProtectedRoute}, \texttt{SessionContext}).\newline
+        - Xây dựng trang Tổng quan nền tảng (8 chỉ số hệ thống từ \texttt{/admin/overview}).\newline
+        - Quản lý Người dùng (sửa hồ sơ, nâng/hạ quyền, khóa/xóa kèm lý do kiểm toán).\newline
+        - Quản lý Chủ trọ, Nhà trọ \& Phòng, Hóa đơn \& Nhật ký hoạt động (\texttt{/app/activity}). \\
+        \hline
+    \end{tabular}
+\end{table}
+
+\noindent\textbf{\fontsize{11.5pt}{14pt}\selectfont Bối cảnh và lý do chọn đề tài}
+\vspace{1pt}
+
+\noindent Hiện nay tại TP. Hồ Chí Minh và các đô thị lớn, phần lớn chủ nhà trọ vẫn quản lý phòng, tiền cọc, chỉ số điện nước và hóa đơn bằng sổ tay hoặc Excel rời rạc. Cách làm thủ công dễ gây sai lệch số liệu công tơ, chậm đối soát công nợ và thiếu minh bạch với người thuê. Việc xây dựng hệ thống đa nền tảng \textbf{Trọ Hub} (Mobile Android cho tác nghiệp thực địa + Web Dashboard cho quản trị tập trung + Backend Spring Boot đồng bộ thời gian thực) mang tính cấp thiết cao, giúp tự động hóa quy trình lập hóa đơn, thanh toán không tiền mặt và cho phép làm việc ổn định ngay cả khi khu trọ yếu sóng nhờ kiến trúc Offline-First.
+
+\noindent\textbf{Mục tiêu của đồ án:}
+\begin{itemize}
+    \setlength{\itemsep}{1pt}
+    \setlength{\parskip}{0pt}
+    \item Số hóa toàn diện quy trình vận hành: Khu trọ $\rightarrow$ Phòng $\rightarrow$ Khách thuê $\rightarrow$ Hợp đồng $\rightarrow$ Ghi điện nước $\rightarrow$ Hóa đơn $\rightarrow$ Thanh toán $\rightarrow$ Báo cáo doanh thu biểu đồ cột.
+    \item Đảm bảo ứng dụng Android tuân thủ Material Design 3, hiển thị viền nhập liệu rõ nét (\texttt{InputBorder}), sử dụng \textit{Cache-First} và \textit{Skeleton Shimmer} để loại bỏ tình trạng nháy số tạm sai.
+    \item Hỗ trợ thanh toán linh hoạt qua \textbf{VietQR (NAPAS 247)}, \textbf{VNPay} và \textbf{MoMo Sandbox} kèm cơ chế Deep Link tự động đưa người dùng quay về ứng dụng.
+\end{itemize}
+
+\noindent\textbf{\fontsize{11.5pt}{14pt}\selectfont Phạm vi nghiên cứu}
+\vspace{1pt}
+
+\noindent Hệ thống phục vụ 03 nhóm tác tử: \textbf{Chủ trọ (OWNER)}, \textbf{Quản lý (MANAGER)} và \textbf{Khách thuê (TENANT)} trên 03 phân hệ: ứng dụng Android (\texttt{minSdk 24}, \texttt{compileSdk 37}), Web Admin Dashboard và máy chủ Spring Boot RESTful API. Giới hạn đồ án: thanh toán VNPay/MoMo vận hành trên môi trường \textit{Sandbox}; chưa triển khai nhận diện chỉ số đồng hồ bằng AI OCR hoặc kết nối công tơ phần cứng IoT.
+
+\noindent\textbf{\fontsize{11.5pt}{14pt}\selectfont Phương pháp nghiên cứu}
+\vspace{1pt}
+
+\noindent Nhóm áp dụng kết hợp: (1) Nghiên cứu tài liệu chính thức về Jetpack Compose, Room, WorkManager, React/TypeScript, Spring Boot và chuẩn VietQR/VNPay/MoMo; (2) Phân tích thiết kế hướng đối tượng (OOAD), chuẩn hóa dữ liệu UUID/3NF, vẽ sơ đồ kiến trúc và sơ đồ tuần tự; (3) Phát triển lặp kết hợp kiểm thử hộp đen trên thiết bị Android thật (\textit{AEOP519 -- Android 13}) và kiểm tra chất lượng build trên Web Dashboard.
+
+\endgroup
+\newpage
+
+% ==============================================================================
+% TRANG 3 (TRANG 02 TRONG MẪU HƯỚNG DẪN): HỒ SƠ TỔNG QUAN DỰ ÁN (PROJECT OVERVIEW)
+% ==============================================================================
+\begingroup
+\setlength{\parskip}{3pt}
+\renewcommand{\baselinestretch}{1.15}
+\small
+\thispagestyle{plain}
+
+\noindent{\fontsize{15pt}{18pt}\selectfont\textbf{Project: TroHub -- Smart Boarding House Management System}}
+\vspace{2pt}
+\hrule
+\vspace{6pt}
+
+\noindent\textbf{Description}
+
+\noindent\textbf{Trọ Hub} is an integrated multi-platform boarding house management system consisting of a native Android client (Kotlin/Jetpack Compose), a Web Admin Dashboard (React/TypeScript/Vite), and a Spring Boot RESTful API backed by PostgreSQL. The platform streamlines daily operations from property/room setup, tenant contracts, periodic utility meter readings, and automated monthly billing to cashless payments (VietQR, VNPay, MoMo), offline-first local caching, and interactive revenue analytics.
+
+\begin{figure}[H]
+    \centering
+    \begin{subfigure}[b]{0.22\textwidth}
+        \centering
+        \includegraphics[height=3.5cm]{images/screen_home.png}
+    \end{subfigure}
+    \hspace{0.35cm}
+    \begin{subfigure}[b]{0.22\textwidth}
+        \centering
+        \includegraphics[height=3.5cm]{images/screen_invoices.png}
+    \end{subfigure}
+    \hspace{0.35cm}
+    \begin{subfigure}[b]{0.22\textwidth}
+        \centering
+        \includegraphics[height=3.5cm]{images/screen_revenue_chart.png}
+    \end{subfigure}
+    \hspace{0.35cm}
+    \begin{subfigure}[b]{0.22\textwidth}
+        \centering
+        \includegraphics[height=3.5cm]{images/screen_tenant_portal.png}
+    \end{subfigure}
+\end{figure}
+
+\noindent\textbf{Key Features}
+\begin{itemize}
+    \setlength{\itemsep}{1pt}
+    \setlength{\parskip}{0pt}
+    \item \textbf{Multi-Property, Room \& Contract Management}: Multi-property switching, real-time filtering, Optimistic UI maintenance toggle, tenant directory with one-tap Call (\texttt{ACTION\_DIAL}) and Zalo intents.
+    \item \textbf{System Web Admin Dashboard}: Role-gated \texttt{ADMIN} portal featuring platform-wide KPI overview, user/owner/property/room/invoice governance, mandatory reason audit prompts, and activity log monitoring.
+    \item \textbf{Smart Utility Metering \& Automated Billing}: Period duplication guard, automatic monthly invoice computation (rent + electricity + water + fixed services + extras).
+    \item \textbf{Cashless Payments \& Tenant Portal}: Built-in VietQR (NAPAS 247), VNPay/MoMo Sandbox integration with dynamic IP detection and automatic app return via \texttt{trohub://payment-result}.
+    \item \textbf{Offline-First UX \& Revenue Bar Chart}: Room SQLite cache-first loading, WorkManager background sync, Skeleton Shimmer placeholders, crisp \texttt{InputBorder}, and interactive 6-month column revenue chart.
+\end{itemize}
+
+\noindent\textbf{Technologies Used}
+\begin{itemize}
+    \setlength{\itemsep}{1pt}
+    \setlength{\parskip}{0pt}
+    \item \textbf{Mobile Frontend}: Kotlin, Jetpack Compose BOM, Material 3, MVVM, Room Database, WorkManager, Retrofit 2, OkHttp 4, Coil, Credential Manager (Google Sign-In).
+    \item \textbf{Web Admin Dashboard}: React 19, TypeScript 5.9, Vite 7, React Router DOM 7, Axios 1.21, ESLint.
+    \item \textbf{Backend \& Database}: Java 21 LTS, Spring Boot, Spring Security (JWT), Spring Data JPA, MapStruct 1.6.3, Flyway Migration (\texttt{V1}--\texttt{V9}), PostgreSQL, VietQR / VNPay / MoMo Sandbox.
+\end{itemize}
+
+\noindent\textbf{Getting Started}
+\begin{itemize}
+    \setlength{\itemsep}{1pt}
+    \setlength{\parskip}{0pt}
+    \item \textbf{Clone Repository}: \texttt{git clone https://github.com/jimdabest/TroHub-Mobile-App.git}
+    \item \textbf{Backend API}: Configure PostgreSQL credentials and run \texttt{mvn spring-boot:run} inside \texttt{backend/}.
+    \item \textbf{Web Dashboard}: Run \texttt{npm install \&\& npm run dev} inside \texttt{admin-dashboard/} with \texttt{VITE\_API\_BASE\_URL}.
+    \item \textbf{Android App}: Open \texttt{mobile/} in Android Studio or execute \texttt{./gradlew installDebug}.
+\end{itemize}
+
+\noindent\textbf{Future Enhancements:} AI OCR utility meter scanning from camera photos, large-scale FCM push payment reminders, and direct PDF/Excel export of monthly invoices and electronic contracts.
+
+\vspace{4pt}
+\hrule
+\vspace{4pt}
+\noindent\textbf{Source Repository:} \url{https://github.com/jimdabest/TroHub-Mobile-App}
+
+\endgroup
+\newpage
+
+% ==============================================================================
+% CÁC MỤC THỦ TỤC & DANH MỤC TỰ ĐỘNG (SAU 03 TRANG ĐẦU THEO ĐÚNG MẪU)
+% ==============================================================================
 \chapter*{Lời Cam Đoan}
 \addcontentsline{toc}{chapter}{Lời Cam Đoan}
 
-Tôi xin cam đoan rằng toàn bộ nội dung trong báo cáo đề tài \textbf{"Xây dựng ứng dụng quản lý nhà trọ Trọ Hub trên nền tảng Android"} là công trình nghiên cứu, thiết kế và hiện thực hóa độc lập dưới sự hướng dẫn khoa học của Giảng viên hướng dẫn.
+Nhóm sinh viên thực hiện (\textbf{Phạm Nguyễn}, \textbf{Trần Vân Phi}, \textbf{Nguyễn Thái Khang}) xin cam đoan rằng toàn bộ nội dung trong báo cáo đồ án \textbf{"Xây dựng hệ thống quản lý nhà trọ thông minh Trọ Hub"} là công trình nghiên cứu, thiết kế, cài đặt và kiểm thử trung thực của nhóm dưới sự hướng dẫn khoa học của Giảng viên hướng dẫn.
 
-Các dữ liệu, sơ đồ, phân tích cấu trúc hệ thống và mã nguồn phần mềm được trình bày trong báo cáo là trung thực, rõ ràng và phản ánh chính xác kết quả xây dựng sản phẩm thực tế. Mọi tài liệu tham khảo, thư viện mã nguồn mở và nền tảng công nghệ được sử dụng đều có trích dẫn nguồn gốc minh bạch và tuân thủ chuẩn mực học thuật.
-
-Tôi xin chịu hoàn toàn trách nhiệm trước Hội đồng đánh giá và Nhà trường về tính trung thực của báo cáo này.
+Mọi số liệu kiểm thử, ảnh chụp màn hình trên thiết bị Android thật, cấu hình hệ thống Web Dashboard và Backend API được trình bày đều phản ánh đúng hiện trạng sản phẩm đã hoàn thiện. Tất cả tài liệu tham khảo và thư viện mã nguồn mở đều có trích dẫn nguồn gốc rõ ràng theo chuẩn mực học thuật.
 
 \begin{flushright}
-    \textit{TP. Hồ Chí Minh, ngày 25 tháng 11 năm 2026}\\
+    \textit{TP. Hồ Chí Minh, ngày 01 tháng 12 năm 2026}\\
     \textbf{Nhóm sinh viên thực hiện}\\
-    \vspace{1.5cm}
-    \textbf{Mai Nguyễn Đăng Khoa}\\
-    \textbf{Vũ Nguyễn Phương}\\
-    \textbf{Lê Nguyễn Minh Phúc}
+    \vspace{1.0cm}
+    \textbf{Phạm Nguyễn}\\
+    \textbf{Trần Vân Phi}\\
+    \textbf{Nguyễn Thái Khang}
 \end{flushright}
 
 \newpage
 
-% ------------------------------------------------------------------------------
-% LỜI CẢM ƠN
-% ------------------------------------------------------------------------------
 \chapter*{Lời Cảm Ơn}
 \addcontentsline{toc}{chapter}{Lời Cảm Ơn}
 
-Để hoàn thành đề tài nghiên cứu và phát triển phần mềm này, tôi xin bày tỏ lòng biết ơn sâu sắc đến quý Thầy/Cô thuộc Khoa Công nghệ Thông tin, Trường Đại học Giao thông Vận tải TP. Hồ Chí Minh (UTH), những người đã tận tình truyền đạt nền tảng kiến thức chuyên môn vững chắc về Công nghệ phần mềm, Lập trình di động và Kiến trúc hệ thống thông tin.
+Để hoàn thành đồ án môn học này, nhóm sinh viên chúng em xin bày tỏ lòng biết ơn sâu sắc đến quý Thầy/Cô Viện Công nghệ Thông tin và Điện, Điện tử, Trường Đại học Giao thông Vận tải TP. Hồ Chí Minh (UTH) đã tận tâm giảng dạy, trang bị nền tảng kiến thức về Lập trình di động, Phát triển Web và Kỹ thuật hệ thống phần mềm.
 
-Đặc biệt, nhóm chúng tôi xin gửi lời cảm ơn trân trọng nhất đến \textbf{ThS. Trương Quang Tuấn} và \textbf{TS. Đặng Nhân Cách}, những người đã trực tiếp hướng dẫn, định hướng giải pháp kỹ thuật và đưa ra những lời khuyên chuyên môn quý báu trong suốt thời gian triển khai đồ án môn học.
+Đặc biệt, nhóm xin gửi lời cảm ơn chân thành nhất đến \textbf{ThS. Trương Quang Tuấn} và \textbf{TS. Đặng Nhân Cách}, những người đã trực tiếp định hướng phương pháp tiếp cận sản phẩm thực tế, góp ý kiến trúc kỹ thuật và tận tình hướng dẫn nhóm hoàn thành đồ án.
 
-Xin gửi lời cảm ơn chân thành tới gia đình, các bạn đồng môn đã luôn động viên, chia sẻ tài liệu và tạo điều kiện thuận lợi nhất để chúng tôi hoàn thành tốt sản phẩm ứng dụng Trọ Hub. Mặc dù đã có nhiều nỗ lực, đề tài khó tránh khỏi những thiếu sót nhất định, nhóm rất mong nhận được những ý kiến đóng góp quý báu từ quý Thầy để ứng dụng ngày càng hoàn thiện hơn.
+Xin cảm ơn gia đình và các bạn sinh viên trong lớp đã hỗ trợ thử nghiệm ứng dụng, đóng góp ý kiến trải nghiệm để sản phẩm Trọ Hub ngày càng hoàn thiện hơn.
 
 \begin{flushright}
     \textit{Nhóm sinh viên thực hiện}\\
-    \textbf{Mai Nguyễn Đăng Khoa}\\
-    \textbf{Vũ Nguyễn Phương}\\
-    \textbf{Lê Nguyễn Minh Phúc}
+    \textbf{Phạm Nguyễn -- Trần Vân Phi -- Nguyễn Thái Khang}
 \end{flushright}
 
 \newpage
 
-% ------------------------------------------------------------------------------
-% MỤC LỤC & DANH MỤC TỰ ĐỘNG
-% ------------------------------------------------------------------------------
 \tableofcontents
 \newpage
 
@@ -238,7 +328,7 @@ Xin gửi lời cảm ơn chân thành tới gia đình, các bạn đồng môn
 \chapter*{Danh Mục Từ Viết Tắt}
 \addcontentsline{toc}{chapter}{Danh Mục Từ Viết Tắt}
 
-\begin{longtable}{@{}p{3.5cm}p{11.5cm}@{}}
+\begin{longtable}{@{}p{3.6cm}p{11.4cm}@{}}
 \toprule
 \textbf{Ký hiệu / Viết tắt} & \textbf{Ý nghĩa tiếng Việt / Tiếng Anh} \\
 \midrule
@@ -246,66 +336,29 @@ Xin gửi lời cảm ơn chân thành tới gia đình, các bạn đồng môn
 \bottomrule
 \endfoot
 \textbf{API} & Application Programming Interface (Giao diện lập trình ứng dụng) \\
-\textbf{BE} & Backend (Hệ thống xử lý và lưu trữ phía máy chủ) \\
-\textbf{FE} & Frontend (Giao diện người dùng trên thiết bị khách) \\
-\textbf{JWT} & JSON Web Token (Tiêu chuẩn mở xác thực phiên làm việc) \\
-\textbf{MVVM} & Model - View - ViewModel (Kiến trúc phân tách giao diện và dữ liệu) \\
-\textbf{M3} & Material Design 3 (Ngôn ngữ thiết kế giao diện hiện đại của Google) \\
-\textbf{NAPAS} & National Payment Services (Công ty Cổ phần Thanh toán Quốc gia Việt Nam) \\
-\textbf{ORM} & Object-Relational Mapping (Ánh xạ đối tượng - quan hệ cơ sở dữ liệu) \\
-\textbf{REST} & Representational State Transfer (Kiến trúc truyền thông mạng) \\
-\textbf{SDK} & Software Development Kit (Bộ công cụ phát triển phần mềm) \\
+\textbf{BE} & Backend (Hệ thống máy chủ xử lý nghiệp vụ và cơ sở dữ liệu) \\
+\textbf{CRUD} & Create, Read, Update, Delete (Bốn thao tác dữ liệu cơ bản) \\
+\textbf{DAO} & Data Access Object (Đối tượng truy cập dữ liệu cục bộ Room) \\
+\textbf{DTO} & Data Transfer Object (Đối tượng truyền tải dữ liệu JSON) \\
+\textbf{FE} & Frontend (Giao diện người dùng trên thiết bị Mobile và Web) \\
+\textbf{HTTP/HTTPS} & Hypertext Transfer Protocol (Secure) \\
+\textbf{IPN} & Instant Payment Notification (Thông báo kết quả thanh toán tức thì) \\
+\textbf{JPA} & Jakarta Persistence API (Chuẩn ánh xạ ORM trên Java) \\
+\textbf{JWT} & JSON Web Token (Chuẩn mã định danh phiên xác thực phi trạng thái) \\
+\textbf{M3} & Material Design 3 (Hệ thống thiết kế giao diện hiện đại của Google) \\
+\textbf{MVVM} & Model - View - ViewModel (Kiến trúc phân tách giao diện và trạng thái) \\
+\textbf{NAPAS} & National Payment Services (Công ty CP Thanh toán Quốc gia Việt Nam) \\
+\textbf{OTP} & One-Time Password (Mã xác thực dùng một lần qua Email) \\
+\textbf{REST} & Representational State Transfer (Kiến trúc dịch vụ web hướng tài nguyên) \\
+\textbf{Room} & Thư viện trừu tượng hóa SQLite thuộc bộ Android Jetpack \\
+\textbf{SPA} & Single Page Application (Ứng dụng web đơn trang React/Vite) \\
+\textbf{SSOT} & Single Source of Truth (Nguyên lý nguồn dữ liệu chân lý duy nhất) \\
 \textbf{UI/UX} & User Interface / User Experience (Giao diện / Trải nghiệm người dùng) \\
 \textbf{UTH} & University of Transport Ho Chi Minh City (Trường ĐH GTVT TP.HCM) \\
 \textbf{UUID} & Universally Unique Identifier (Định danh duy nhất toàn cầu 128-bit) \\
-\textbf{VietQR} & Chuẩn định dạng nhận diện thanh toán qua mã QR tại Việt Nam \\
+\textbf{VietQR} & Chuẩn mã phản hồi nhanh chuyển khoản ngân hàng 24/7 tại Việt Nam \\
+\textbf{VNPay / MoMo} & Cổng thanh toán trực tuyến và ví điện tử phổ biến tại Việt Nam \\
 \end{longtable}
-
-\newpage
-
-% ==============================================================================
-% PHẦN ĐÁNH SỐ TRANG SỐ Ả RẬP (NỘI DUNG CHÍNH)
-% ==============================================================================
-\pagenumbering{arabic}
-\setcounter{page}{1}
-
-% ------------------------------------------------------------------------------
-% PHẦN MỞ ĐẦU
-% ------------------------------------------------------------------------------
-\chapter*{Phần Mở Đầu}
-\addcontentsline{toc}{chapter}{Phần Mở Đầu}
-
-\section*{1. Tính cấp thiết của đề tài}
-Trong bối cảnh đô thị hóa nhanh chóng tại các thành phố lớn như TP. Hồ Chí Minh và Hà Nội, nhu cầu thuê nhà ở, căn hộ dịch vụ và phòng trọ của sinh viên, người lao động tăng vọt. Tuy nhiên, phần lớn các chủ nhà trọ tư nhân hiện nay vẫn đang quản lý cơ sở của mình bằng các phương thức truyền thống như sổ tay ghi chép hoặc bảng tính Excel phân tán. Cách thức quản lý thủ công này bộc lộ rất nhiều nhược điểm: dễ nhầm lẫn số điện nước, thất thoát số liệu cọc phòng, thiếu minh bạch trong hóa đơn thanh toán và gây chậm trễ trong việc nhắc nợ. Do đó, việc xây dựng một hệ thống phần mềm di động quản lý phòng trọ toàn diện, hiện đại và minh bạch mang tính cấp thiết thực tiễn rất cao.
-
-\section*{2. Giới thiệu tổng quan đề tài}
-Đề tài \textbf{"Trọ Hub"} tập trung nghiên cứu và xây dựng một giải pháp phần mềm hoàn chỉnh gồm ứng dụng di động dành cho hệ điều hành Android và hệ thống máy chủ RESTful API. Hệ thống số hóa toàn bộ quy trình vận hành nhà trọ: từ quản lý phòng, lập hợp đồng thuê, chốt chỉ số điện nước, lập hóa đơn tự động tích hợp mã thanh toán VietQR chuẩn NAPAS 247, cho đến việc quản lý tương tác hai chiều và bảo mật sinh trắc học trên thiết bị.
-
-\section*{3. Lý do chọn đề tài}
-\begin{itemize}
-    \item \textbf{Về mặt thực tiễn}: Giải quyết trực tiếp các "điểm nghẽn" trong quản lý nhà trọ: tiết kiệm đến 80\% thời gian tính toán tiền phòng hàng tháng, triệt tiêu sai sót số liệu điện nước và tự động hóa khâu thu tiền qua ngân hàng.
-    \item \textbf{Về mặt học thuật và kỹ thuật}: Tiếp cận các công nghệ di động tiên tiến nhất hiện nay của hệ sinh thái Android: Jetpack Compose (Declarative UI), Material Design 3, Coroutines, StateFlow theo mô hình kiến trúc chuẩn MVVM; đồng thời tích hợp hệ thống dịch vụ đám mây với Spring Boot 3 và bảo mật OAuth2/JWT.
-\end{itemize}
-
-\section*{4. Đối tượng và phạm vi nghiên cứu}
-\begin{itemize}
-    \item \textbf{Đối tượng nghiên cứu}: Quy trình vận hành, quản lý hợp đồng thuê, tính toán chi phí dịch vụ lũy kế và giải pháp thanh toán điện tử không tiền mặt trong lĩnh vực cho thuê nhà ở tư nhân.
-    \item \textbf{Phạm vi ứng dụng}: Tập trung vào đối tượng chủ nhà trọ, người quản lý khu trọ và người thuê trọ. Ứng dụng client hoạt động trên nền tảng Android (API level 24 trở lên) kết nối đồng bộ với hệ thống máy chủ dịch vụ đám mây.
-\end{itemize}
-
-\section*{5. Mục tiêu đề tài}
-\begin{enumerate}
-    \item Xây dựng ứng dụng Android hiện đại, giao diện trực quan, đạt tiêu chuẩn Material Design 3, tối ưu hóa trải nghiệm tương tác với hiệu ứng Skeleton Shimmer và Onboarding Screen.
-    \item Cung cấp đầy đủ các module nghiệp vụ cốt lõi: Quản lý khu trọ, quản lý phòng, khách thuê, lập hợp đồng, chốt số công tơ điện nước, lập hóa đơn tự động và thống kê báo cáo dòng tiền.
-    \item Tích hợp tiện ích giao tiếp thông minh: Mở bàn phím gọi điện an toàn qua \texttt{ACTION\_DIAL}, kết nối ứng dụng Zalo tự động và đăng nhập sinh trắc học vân tay (\texttt{BiometricPrompt}).
-\end{enumerate}
-
-\section*{6. Phương pháp nghiên cứu}
-\begin{itemize}
-    \item \textbf{Phương pháp nghiên cứu lý thuyết}: Khảo sát các tài liệu đặc tả kỹ thuật chính thức từ Google (Android Developers), Spring Framework và chuẩn VietQR của NAPAS.
-    \item \textbf{Phương pháp phân tích - thiết kế phần mềm}: Áp dụng quy trình phân tích hướng đối tượng (OOAD), xây dựng sơ đồ Use Case, Class Diagram và thiết kế cơ sở dữ liệu quan hệ theo chuẩn phân rã thứ ba (3NF).
-    \item \textbf{Phương pháp thực nghiệm}: Cài đặt, biên dịch và chạy thử nghiệm trực tiếp ứng dụng trên máy ảo Android Emulator và thiết bị phần cứng thật; thực hiện kiểm thử hộp đen (Black-box testing) trên toàn bộ kịch bản nghiệp vụ.
-\end{itemize}
 
 \newpage
 
@@ -314,52 +367,60 @@ Trong bối cảnh đô thị hóa nhanh chóng tại các thành phố lớn nh
 % ------------------------------------------------------------------------------
 \chapter{Cơ Sở Lý Thuyết Và Công Nghệ}
 
-\section{Tổng quan về nền tảng Android và Jetpack Compose}
-Android là hệ điều hành di động mã nguồn mở phổ biến nhất trên thế giới. Trong những năm gần đây, Google đã thực hiện một bước chuyển mình mang tính cách mạng trong phương thức xây dựng giao diện người dùng bằng việc giới thiệu \textbf{Jetpack Compose}.
+\section{Nền tảng Android, Kotlin và Jetpack Compose}
+Android là hệ điều hành di động mã nguồn mở phổ biến nhất hiện nay. Từ góc độ kỹ thuật phát triển giao diện hiện đại, Google khuyến nghị sử dụng ngôn ngữ \textbf{Kotlin} (hỗ trợ an toàn kiểu null, hàm mở rộng và lập trình bất đồng bộ với \textit{Coroutines}) kết hợp với bộ công cụ \textbf{Jetpack Compose}.
 
-Jetpack Compose là một bộ công cụ khai báo (Declarative UI Toolkit) hiện đại, thay thế hoàn toàn mô hình XML Layout truyền thống. Giao diện được định nghĩa dưới dạng các hàm có gắn chú thích \texttt{@Composable}. Khi trạng thái dữ liệu (State) thay đổi, Compose sẽ tự động thực hiện quá trình tái kết hợp (Recomposition) chỉ trên các nút giao diện bị ảnh hưởng, giúp tăng hiệu năng xử lý, giảm thiểu mã nguồn trùng lặp và loại bỏ hoàn toàn các lỗi bất đồng bộ thường gặp ở phương thức \texttt{findViewById}.
-
-\section{Ngôn ngữ thiết kế Material Design 3 (Material You)}
-Material Design 3 (M3) là phiên bản cập nhật thiết kế mới nhất của Google, tập trung vào khả năng biểu đạt cảm xúc, sự phân cấp thông tin rõ ràng và tính tiếp cận cao:
+Khác với cách xây dựng giao diện mệnh lệnh bằng tệp XML truyền thống vốn dễ phát sinh lỗi tham chiếu \texttt{findViewById} hoặc rò rỉ bộ nhớ khi thay đổi cấu hình, \textbf{Jetpack Compose} tiếp cận theo mô hình khai báo (\textit{Declarative UI}). Giao diện được mô tả bằng các hàm \texttt{@Composable} phụ thuộc trực tiếp vào trạng thái dữ liệu (\textit{State}):
 \begin{itemize}
-    \item \textbf{Color System}: Hệ thống màu sắc mở rộng gồm các bộ màu đồng điệu (Primary, Secondary, Tertiary, Surface, Container). Ứng dụng Trọ Hub sử dụng tông màu chủ đạo \textbf{Emerald Green / Mint} tạo cảm giác tin cậy, tươi mới và chuyên nghiệp.
-    \item \textbf{Typography \& Shapes}: Các góc bo viền tròn mềm mại (12dp - 16dp) cùng kiểu chữ chuẩn mực hỗ trợ tối ưu hiển thị số liệu tiền tệ Việt Nam Đồng (VNĐ).
+    \item \textbf{Tái kết hợp thông minh (Smart Recomposition)}: Khi một thuộc tính trong \texttt{UiState} thay đổi, Compose chỉ vẽ lại đúng thành phần giao diện liên quan đến dữ liệu đó, giúp đạt tốc độ khung hình mượt mà.
+    \item \textbf{State Hoisting}: Trạng thái được quản lý tập trung tại \texttt{ViewModel} thông qua \texttt{StateFlow}, giúp các hàm giao diện trở nên thuần khiết, dễ bảo trì và kiểm thử độc lập.
 \end{itemize}
 
-\section{Kiến trúc phần mềm MVVM (Model - View - ViewModel)}
-Kiến trúc Model - View - ViewModel (Hình \ref{fig:mvvm_pattern}) là tiêu chuẩn vàng được Google khuyến nghị cho việc phát triển ứng dụng Android quy mô doanh nghiệp:
+\section{Material Design 3 và hệ thống Design Token}
+Material Design 3 (M3) là ngôn ngữ thiết kế mới nhất của Google, chú trọng sự phân cấp thị giác rõ ràng và khả năng tiếp cận (\textit{Accessibility}). Trong phân hệ Mobile \textbf{Trọ Hub}, bộ \textit{Design Token} được chuẩn hóa tại \texttt{ui/theme/Color.kt} và \texttt{Theme.kt}:
 \begin{itemize}
-    \item \textbf{View (Composables)}: Đảm nhận nhiệm vụ kết xuất giao diện và tiếp nhận sự kiện của người dùng, không chứa logic xử lý nghiệp vụ.
-    \item \textbf{ViewModel}: Lưu giữ và quản lý trạng thái giao diện qua \texttt{StateFlow}, đóng vai trò trung gian tiếp nhận dữ liệu từ Model và cung cấp cho View. ViewModel tồn tại xuyên suốt quá trình thay đổi cấu hình thiết bị (như xoay màn hình).
-    \item \textbf{Model (Data Layer)}: Đảm bảo nguyên lý "Nguồn chân lý duy nhất" (Single Source of Truth), quản lý dữ liệu mạng (Network DTO) và lưu trữ cục bộ (Local Storage).
+    \item \textbf{Bảng màu chủ đạo}: Tông \textit{Forest/Emerald Green} (\texttt{PrimaryGreen}) làm màu nhấn tin cậy cho các hành động chính và chỉ số tài chính dương, kết hợp nền xám nhạt (\texttt{BackgroundGray}) và bề mặt thẻ trắng (\texttt{SurfaceWhite}) nhằm tách biệt khối thông tin rõ ràng.
+    \item \textbf{Chuẩn hóa độ tương phản ô nhập liệu}: Khắc phục hạn chế của đường viền mặc định quá nhạt, hệ thống bổ sung token \texttt{InputBorder = Color(0xFF94A3B8)} gán cho thuộc tính \texttt{outline} trong \texttt{LightColorScheme}, giúp mọi \texttt{OutlinedTextField} và \texttt{OutlinedButton} dễ nhận diện ngay cả khi chưa focus.
 \end{itemize}
 
-\begin{figure}[htbp]
+\section{Kiến trúc MVVM kết hợp Repository và SSOT}
+Phân hệ Android tuân thủ kiến trúc phân tầng chuẩn Google (Hình \ref{fig:mvvm_pattern}), kết hợp giữa \textbf{MVVM} và \textbf{Repository Pattern} theo nguyên lý \textit{Single Source of Truth (SSOT)}:
+
+\begin{figure}[H]
     \centering
-    \begin{tikzpicture}[node distance=3.2cm, auto, >=stealth]
-        \node [draw, rectangle, fill=blue!10, rounded corners, minimum width=3.2cm, minimum height=1.6cm, align=center] (view) {\textbf{View}\\\small(Composables)};
-        \node [draw, rectangle, fill=green!10, rounded corners, minimum width=3.5cm, minimum height=1.6cm, right of=view, align=center] (vm) {\textbf{ViewModel}\\\small(StateFlow, Coroutines)};
-        \node [draw, rectangle, fill=orange!10, rounded corners, minimum width=3.5cm, minimum height=1.6cm, right of=vm, align=center] (model) {\textbf{Model / Data}\\\small(Retrofit, TokenManager)};
-
-        \draw [->, line width=1pt] (view) -- node[above] {\small UI Events} (vm);
-        \draw [<-, line width=1pt] (view) -- node[below] {\small UI State} (vm);
-        \draw [->, line width=1pt] (vm) -- node[above] {\small Requests} (model);
-        \draw [<-, line width=1pt] (vm) -- node[below] {\small Data Stream} (model);
-    \end{tikzpicture}
-    \caption{Mô hình kiến trúc phân tầng MVVM trong ứng dụng Trọ Hub}
+    \includegraphics[width=0.98\textwidth]{images/diag_mvvm.png}
+    \caption{Kiến trúc MVVM kết hợp tầng Repository và bộ nhớ đệm Room trong Trọ Hub}
     \label{fig:mvvm_pattern}
 \end{figure}
 
-\section{Công nghệ Backend Spring Boot 3 và Xác thực JWT}
-Hệ thống máy chủ sử dụng \textbf{Spring Boot 3} trên nền tảng Java 21 LTS, áp dụng các tiêu chuẩn an toàn cao:
 \begin{itemize}
-    \item \textbf{Spring Security \& OAuth2 Resource Server}: Bảo vệ các endpoint API bằng cơ chế phi trạng thái (Stateless). Người dùng sau khi đăng nhập thành công sẽ nhận được một chuỗi mã ký số \textbf{JWT (JSON Web Token)}. Mỗi request từ thiết bị di động đều đính kèm token này trong Header \texttt{Authorization: Bearer <token>}.
-    \item \textbf{Spring Data JPA \& Hibernate}: Tự động hóa ánh xạ giữa thực thể Java và các bảng trong hệ quản trị cơ sở dữ liệu PostgreSQL/MySQL.
-    \item \textbf{Flyway Migration}: Kiểm soát phiên bản cấu trúc cơ sở dữ liệu, đảm bảo việc nâng cấp môi trường phát triển và sản xuất được đồng nhất.
+    \item \textbf{View}: Chỉ tiếp nhận \texttt{uiState} bất biến và phát sự kiện người dùng lên \texttt{ViewModel}.
+    \item \textbf{ViewModel}: Điều phối \textit{Coroutines} trên \texttt{viewModelScope}, nạp dữ liệu cache cục bộ trước để giao diện không bị trống hoặc nháy số \texttt{0}, sau đó cập nhật lại khi có phản hồi mới từ mạng.
+    \item \textbf{Repository}: Đóng vai trò trung gian thống nhất giữa dữ liệu cục bộ (\textit{Room DAO}) và dữ liệu từ xa (\textit{Retrofit API Services}).
 \end{itemize}
 
-\section{Bảo mật Sinh trắc học (AndroidX Biometric)}
-Thư viện \texttt{androidx.biometric:biometric} cung cấp giao diện chuẩn thống nhất giúp tương tác với phần cứng bảo mật của thiết bị (cảm biến vân tay hoặc nhận diện khuôn mặt 3D). Cơ chế này giúp người dùng đăng nhập nhanh chóng, nâng cao trải nghiệm mà vẫn đáp ứng chuẩn mã hóa phần cứng an toàn (Strong Biometric Security).
+\section{Lưu trữ cục bộ Room Database và đồng bộ WorkManager}
+Để giải quyết bài toán mất kết nối mạng tại các khu trọ tầng hầm hoặc vùng sóng yếu, phân hệ Mobile sử dụng hai thành phần cốt lõi thuộc \textbf{Android Jetpack}:
+\begin{itemize}
+    \item \textbf{Room Persistence Library}: Tạo lớp ánh xạ an toàn tại thời điểm biên dịch thông qua \textit{KSP (Kotlin Symbol Processing)} lên cơ sở dữ liệu SQLite. Toàn bộ thông tin khu trọ, phòng, khách thuê, hợp đồng, hóa đơn và biểu giá dịch vụ được lưu thành các \texttt{@Entity} và truy xuất bất đồng bộ qua \texttt{@Dao}.
+    \item \textbf{WorkManager \& ConnectivityManager}: Lớp \texttt{NetworkMonitor} theo dõi trạng thái kết nối thực tế của thiết bị. Khi thiết bị ngoại tuyến hoặc có dữ liệu chờ đồng bộ, \texttt{SyncScheduler} kích hoạt \texttt{SyncWorker} (ràng buộc \texttt{NetworkType.CONNECTED}) để tự động đồng bộ nền an toàn.
+\end{itemize}
+
+\section{Công nghệ Web Admin Dashboard (React, TypeScript và Vite)}
+Bên cạnh ứng dụng di động dành cho chủ trọ và khách thuê, phân hệ \textbf{Web Admin Dashboard} (\texttt{admin-dashboard/}) được phát triển theo kiến trúc Single Page Application (SPA) nhằm cung cấp cổng giám sát và quản trị nền tảng tập trung cho \textbf{Quản trị viên Hệ thống (System ADMIN)}:
+\begin{itemize}
+    \item \textbf{React 19 \& TypeScript 5.9}: Xây dựng giao diện phân trang, bảng dữ liệu (\texttt{DataTable}) và các hộp thoại quản trị (\texttt{Modal}) với kiểm soát kiểu tĩnh chặt chẽ giữa cấu trúc phản hồi Backend trong \texttt{src/api/types.ts} và giao diện người dùng.
+    \item \textbf{Vite 7 \& React Router DOM 7}: Tối ưu tốc độ đóng gói production bundle và bảo vệ toàn bộ nhóm định tuyến \texttt{/app/*} thông qua \texttt{ProtectedRoute}, bắt buộc tài khoản phải có vai trò \texttt{ADMIN} mới được phép truy cập.
+    \item \textbf{Axios HTTP Interceptor \& Quản lý phiên}: Tập trung xử lý đính kèm JWT Bearer Token từ \texttt{SessionContext}, phát hiện lỗi hết hạn phiên (\texttt{401}), lỗi không đủ quyền (\texttt{403}) và cảnh báo giới hạn đăng nhập sai nhiều lần (\texttt{code 1005}).
+\end{itemize}
+
+\section{Công nghệ Backend Spring Boot và Thanh toán điện tử}
+Phân hệ máy chủ \textbf{Backend} (\texttt{backend/}) được xây dựng trên nền tảng \textbf{Java 21 LTS} và \textbf{Spring Boot}, đóng vai trò trung tâm xử lý nghiệp vụ, bảo mật dữ liệu và kết nối đồng bộ giữa Mobile App với Web Admin Dashboard:
+\begin{itemize}
+    \item \textbf{Spring Security \& JWT}: Cơ chế xác thực phi trạng thái. Token JWT được sinh ra sau bước đăng nhập (Email/Username, OTP hoặc Google Sign-In) và được kiểm tra tập trung cho mọi yêu cầu từ cả Mobile lẫn Web Dashboard, kết hợp kiểm tra quyền sở hữu khu trọ (\texttt{PropertyAccessService}) và quyền quản trị hệ thống (\texttt{ADMIN}).
+    \item \textbf{Spring Data JPA, MapStruct \& Flyway Migration}: Sử dụng PostgreSQL làm cơ sở dữ liệu quan hệ chính; quá trình nâng cấp cấu trúc bảng qua 9 phiên bản (\texttt{V1}--\texttt{V9}) được tự động hóa hoàn toàn bằng Flyway, kết hợp MapStruct 1.6.3 để ánh xạ hiệu năng cao giữa Entity và DTO.
+    \item \textbf{Thanh toán đa kênh (VietQR, VNPay, MoMo)}: Sinh mã QR chuẩn NAPAS 247, tạo giao dịch Sandbox ký HMAC kèm \texttt{ClientIpUtils} lấy IP thực của thiết bị sau proxy và kích hoạt \textit{Deep Link} \texttt{trohub://payment-result} qua trang \texttt{PaymentResultPage}.
+\end{itemize}
 
 \newpage
 
@@ -368,144 +429,112 @@ Thư viện \texttt{androidx.biometric:biometric} cung cấp giao diện chuẩn
 % ------------------------------------------------------------------------------
 \chapter{Phân Tích Và Thiết Kế Hệ Thống}
 
-\section{Kiến trúc tổng thể hệ thống (System Architecture)}
-Hệ thống Trọ Hub được tổ chức theo mô hình Client - Server 3 tầng phân lập rõ ràng (Hình \ref{fig:system_architecture}):
-\begin{enumerate}
-    \item \textbf{Tầng Khách (Presentation Tier)}: Ứng dụng di động Android tiếp nhận tương tác, lưu tạm thông tin định danh và thực hiện các lời gọi dịch vụ qua mạng.
-    \item \textbf{Tầng Ứng dụng / Dịch vụ (Application Tier)}: Hệ thống Spring Boot xử lý logic kiểm tra hợp đồng, tính toán hóa đơn tự động và quản lý giao dịch.
-    \item \textbf{Tầng Dữ liệu & Lưu trữ (Data Tier)}: Hệ quản trị cơ sở dữ liệu quan hệ lưu trữ thông tin thực thể và dịch vụ lưu trữ đám mây Cloudflare R2 lưu trữ hình ảnh minh chứng hóa đơn.
-\end{enumerate}
+\section{Kiến trúc tổng thể hệ thống đa nền tảng}
+Hệ thống \textbf{Trọ Hub} được tổ chức theo kiến trúc Client--Server 4 tầng, trong đó cùng một Backend RESTful API phục vụ đồng bộ cho cả \textbf{Android Mobile App} và \textbf{Web Admin Dashboard} (Hình \ref{fig:system_architecture}).
 
-\begin{figure}[htbp]
+\begin{figure}[H]
     \centering
-    \begin{tikzpicture}[node distance=1.8cm, auto]
-        \node [draw, fill=blue!15, minimum width=13cm, minimum height=2.2cm, rounded corners] (client) {
-            \parbox{12.5cm}{\centering \textbf{TẦNG 1: ANDROID CLIENT (JETPACK COMPOSE + MVVM)}\\\small UI Layer (Screens) $\longleftrightarrow$ ViewModel (StateFlow) $\longleftrightarrow$ Data Layer (Retrofit \& TokenManager)}
-        };
-        \node [draw, fill=yellow!15, minimum width=13cm, minimum height=1.2cm, rounded corners, below of=client, node distance=2.5cm] (net) {
-            \parbox{12.5cm}{\centering \textbf{TẦNG 2: GIAO THỨC TRUYỀN THÔNG}\\ \small RESTful API (JSON) qua giao thức bảo mật HTTPS / Bearer JWT Token}
-        };
-        \node [draw, fill=green!15, minimum width=13cm, minimum height=2.2cm, rounded corners, below of=net, node distance=2.5cm] (server) {
-            \parbox{12.5cm}{\centering \textbf{TẦNG 3: BACKEND SERVER (SPRING BOOT 3)}\\\small Spring Security Filter $\longrightarrow$ REST Controllers $\longrightarrow$ Services Logic $\longrightarrow$ Spring Data JPA}
-        };
-        \node [draw, fill=orange!15, minimum width=13cm, minimum height=1.5cm, rounded corners, below of=server, node distance=2.7cm] (db) {
-            \parbox{12.5cm}{\centering \textbf{TẦNG 4: HỆ THỐNG CƠ SỞ DỮ LIỆU \& LƯU TRỮ ĐÁM MÂY}\\\small PostgreSQL/MySQL Database (Flyway Migration) \& Cloudflare R2 Object Storage}
-        };
-
-        \draw [<->, line width=1.5pt] (client) -- (net);
-        \draw [<->, line width=1.5pt] (net) -- (server);
-        \draw [<->, line width=1.5pt] (server) -- (db);
-    \end{tikzpicture}
-    \caption{Sơ đồ kiến trúc tổng thể 4 tầng phân lập của hệ thống Trọ Hub}
+    \includegraphics[width=0.95\textwidth]{images/diag_architecture.png}
+    \caption{Kiến trúc tổng thể đa nền tảng (Mobile Android, Web Dashboard, Spring Boot BE) của Trọ Hub}
     \label{fig:system_architecture}
 \end{figure}
 
-\section{Phân tích tác tử và Lược đồ Use Case}
-\subsection{Các tác tử của hệ thống (Actors)}
+\section{Phân tích tác tử và bảng phân rã Use Case}
+
+\subsection{Các tác tử tham gia hệ thống}
 \begin{itemize}
-    \item \textbf{Chủ trọ / Người quản lý (Landlord / Manager)}: Tác tử chính có quyền quản lý khu trọ, quản lý thông tin phòng, thêm/sửa khách thuê, lập hợp đồng, chốt chỉ số điện nước, sinh hóa đơn và xác nhận thanh toán.
-    \item \textbf{Khách thuê trọ (Tenant)}: Tác tử tra cứu hóa đơn, theo dõi lịch sử số điện nước đã dùng, quét mã thanh toán VietQR và gửi yêu cầu sửa chữa.
-    \item \textbf{Cổng Ngân hàng / Dịch vụ ngoài (External Services)}: Hệ thống hỗ trợ tạo mã QR (VietQR/Napas247) và đối soát IPN thanh toán trực tuyến.
+    \item \textbf{Quản trị viên Hệ thống (System ADMIN)}: Tác tử vận hành trên \textbf{Web Admin Dashboard} (\texttt{/admin/*}), giám sát toàn nền tảng (tổng tài khoản, chủ trọ, nhà trọ, phòng ACTIVE, hóa đơn, doanh thu ghi nhận), chỉnh sửa/khóa/mở khóa tài khoản, phân quyền nền tảng/khu trọ, kiểm duyệt vi phạm và tra cứu nhật ký kiểm toán (\texttt{AdminAuditLog}).
+    \item \textbf{Chủ trọ (OWNER) \& Quản lý (MANAGER)}: Sử dụng ứng dụng \textbf{Android Mobile} để khởi tạo khu trọ, quản lý phòng, khách thuê, hợp đồng, cấu hình biểu giá, ghi điện nước, lập hóa đơn, gạch nợ và theo dõi biểu đồ cột doanh thu.
+    \item \textbf{Khách thuê (TENANT)}: Truy cập \textit{Cổng Khách Thuê} trên Mobile App để xem hợp đồng phòng đang thuê, giá thuê, thông tin tài khoản chủ trọ, lịch sử hóa đơn theo kỳ và thực hiện thanh toán qua VietQR hoặc VNPay/MoMo.
+    \item \textbf{Cổng thanh toán và dịch vụ ngoài}: VNPay Sandbox, MoMo Sandbox, chuẩn VietQR NAPAS 247 và Google Identity Service.
 \end{itemize}
 
-\subsection{Bảng phân rã Use Case theo phân hệ}
-\begin{table}[htbp]
+\subsection{Bảng phân rã Use Case chức năng}
+\begin{longtable}{@{}p{1.4cm}p{3.4cm}p{2.4cm}p{7.0cm}@{}}
+    \caption{Bảng phân loại các Use Case chính trong hệ thống Trọ Hub}
+    \label{tab:usecases}\\
+    \toprule
+    \textbf{Mã UC} & \textbf{Tên Use Case} & \textbf{Tác tử} & \textbf{Mô tả nghiệp vụ chi tiết} \\
+    \midrule
+    \endfirsthead
+    \toprule
+    \textbf{Mã UC} & \textbf{Tên Use Case} & \textbf{Tác tử} & \textbf{Mô tả nghiệp vụ chi tiết} \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endfoot
+    \textbf{UC01} & Đăng ký, OTP \& Đăng nhập & Chủ trọ, Khách, ADMIN & Đăng nhập bằng Email/Username, Google Sign-In hoặc đăng ký mới kèm xác thực OTP Email; Dashboard riêng chỉ cho phép tài khoản có role \texttt{ADMIN}. \\
+    \textbf{UC02} & Quản lý Nhà trọ \& Biểu giá & Chủ trọ (Mobile) & Tạo khu trọ, chuyển khu trọ đang quản lý, thiết lập tài khoản ngân hàng VietQR và danh mục biểu giá dịch vụ. \\
+    \textbf{UC03} & Quản lý Phòng trọ & Chủ trọ, Quản lý & Thêm/sửa phòng, lọc theo trạng thái, tìm kiếm, chuyển nhanh trạng thái Bảo trì theo cơ chế \textit{Optimistic UI}. \\
+    \textbf{UC04} & Quản lý Khách \& Hợp đồng & Chủ trọ, Quản lý & Thêm/sửa/xóa khách thuê, gắn khách vào phòng kèm tiền cọc, giá thuê và thanh lý hợp đồng khi trả phòng. \\
+    \textbf{UC05} & Liên hệ nhanh người thuê & Chủ trọ (Mobile) & Gọi điện an toàn (\texttt{ACTION\_DIAL}) hoặc mở trực tiếp khung chat Zalo qua Deep Link \texttt{zalo.me}. \\
+    \textbf{UC06} & Ghi chỉ số Điện Nước & Chủ trọ (Mobile) & Chọn phòng có hợp đồng, tự nạp chỉ số cũ từ kỳ trước, kiểm tra hợp lệ chỉ số mới và cảnh báo nếu kỳ đó đã lập hóa đơn. \\
+    \textbf{UC07} & Lập hóa đơn hàng tháng & Chủ trọ (Mobile) & Tự động cộng Tiền phòng + Tiền điện + Tiền nước + Dịch vụ cố định + Phí phát sinh cho từng phòng hoặc hàng loạt. \\
+    \textbf{UC08} & Thanh toán VietQR & Khách, Chủ trọ & Sinh mã QR chuẩn NAPAS 247 đúng số tài khoản, số tiền và nội dung chuyển khoản từng phòng. \\
+    \textbf{UC09} & Thanh toán VNPay / MoMo & Khách, Chủ trọ & Tạo URL thanh toán từ Backend, mở cổng Sandbox trên trình duyệt và tự quay về ứng dụng qua Deep Link sau khi hoàn tất. \\
+    \textbf{UC10} & Cổng Khách thuê & Khách thuê & Xem phòng đang thuê, giá thuê, thông tin chuyển khoản chủ trọ và danh sách hóa đơn từng kỳ. \\
+    \textbf{UC11} & Báo cáo Doanh thu & Chủ trọ (Mobile) & Theo dõi doanh thu dự kiến, tiền cọc, tỷ lệ lấp đầy và \textbf{biểu đồ cột 6 tháng gần nhất}. \\
+    \textbf{UC12} & Hoạt động Offline \& Đồng bộ & Chủ trọ, Hệ thống & Đọc dữ liệu tức thì từ Room SQLite khi mất mạng và tự động đẩy đồng bộ nền bằng \texttt{SyncWorker} khi có mạng trở lại. \\
+    \textbf{UC13} & Quản trị Người dùng \& Quyền & System ADMIN (Web) & Tìm kiếm, lọc người dùng, sửa hồ sơ, gán role nền tảng (\texttt{USER/ADMIN}), role khu trọ (\texttt{OWNER/MANAGER}), khóa/xóa tài khoản có lưu lý do. \\
+    \textbf{UC14} & Giám sát \& Nhật ký Hệ thống & System ADMIN (Web) & Xem 8 chỉ số tổng quan toàn sàn, theo dõi danh sách Chủ trọ, Nhà trọ, Phòng, Hóa đơn, hủy hóa đơn/xóa mềm đối tượng và tra cứu \texttt{AdminAuditLog}. \\
+\end{longtable}
+
+\section{Thiết kế cơ sở dữ liệu và lược đồ lớp thực thể}
+Cơ sở dữ liệu phía máy chủ (PostgreSQL) và bộ nhớ đệm trên Android (Room) đều sử dụng định danh khóa chính dạng chuỗi \texttt{UUID} để bảo đảm tính duy nhất khi tạo lập và đồng bộ hóa dữ liệu phân tán (Hình \ref{fig:class_diagram}).
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[height=14.5cm]{images/diag_class.png}
+    \caption{Lược đồ lớp thực thể miền nghiệp vụ cốt lõi (Domain Class Diagram)}
+    \label{fig:class_diagram}
+\end{figure}
+
+Bên cạnh lược đồ máy chủ PostgreSQL, tầng lưu trữ cục bộ Android (\texttt{TroHubDatabase}) ánh xạ 6 bảng dữ liệu cache tương ứng: \texttt{PropertyEntity}, \texttt{RoomEntity}, \texttt{TenantEntity}, \texttt{ContractEntity}, \texttt{InvoiceEntity} và \texttt{ServicePriceEntity}, kèm cột cờ trạng thái đồng bộ phục vụ truy vấn ngoại tuyến.
+
+Toàn bộ lược đồ cơ sở dữ liệu PostgreSQL ở Backend được quản lý phiên bản tuần tự qua \textbf{9 bản Flyway Migration} (Bảng \ref{tab:flyway_migrations}), bảo đảm đồng bộ tuyệt đối giữa môi trường phát triển và vận hành.
+
+\begin{table}[H]
     \centering
     \small
-    \caption{Bảng phân loại các Use Case chức năng trong hệ thống Trọ Hub}
-    \label{tab:usecases}
-    \begin{tabular}{@{}lllp{7.5cm}@{}}
+    \caption{Lộ trình thiết kế và nâng cấp CSDL PostgreSQL qua Flyway Migration}
+    \label{tab:flyway_migrations}
+    \begin{tabular}{@{}p{1.2cm}p{5.5cm}p{7.8cm}@{}}
         \toprule
-        \textbf{Mã UC} & \textbf{Tên Use Case} & \textbf{Tác tử chính} & \textbf{Mô tả chức năng nghiệp vụ} \\
+        \textbf{Bản} & \textbf{Tên tệp Migration} & \textbf{Nội dung cấu trúc bảng và nghiệp vụ bổ sung} \\
         \midrule
-        \textbf{UC01} & Đăng ký / Đăng nhập & Chủ trọ, Khách & Xác thực người dùng bằng tài khoản hoặc vân tay sinh trắc học. \\
-        \textbf{UC02} & Quản lý Nhà trọ & Chủ trọ & Tạo khu trọ mới, chọn khu trọ hoạt động hiện tại. \\
-        \textbf{UC03} & Quản lý Phòng trọ & Chủ trọ & Thêm phòng, cập nhật trạng thái (Trống, Đang thuê, Bảo trì). \\
-        \textbf{UC04} & Lập Hợp đồng thuê & Chủ trọ & Gán khách vào phòng, ghi nhận tiền cọc và hạn hợp đồng. \\
-        \textbf{UC05} & Liên hệ nhanh & Chủ trọ & Gọi điện (\texttt{ACTION\_DIAL}) hoặc mở ứng dụng Zalo người thuê. \\
-        \textbf{UC06} & Ghi chỉ số Điện Nước & Chủ trọ & Nhập chỉ số mới; hệ thống tự tính lượng tiêu thụ và kiểm tra hợp lệ. \\
-        \textbf{UC07} & Tính tiền \& Xuất hóa đơn & Chủ trọ & Tự động kết hợp: Tiền phòng + Điện + Nước + Dịch vụ cố định. \\
-        \textbf{UC08} & Thanh toán VietQR & Khách, Chủ trọ & Tạo mã QR ngân hàng NAPAS chứa thông tin chuyển khoản chuẩn xác. \\
-        \textbf{UC09} & Ghi nhận thu tiền & Chủ trọ & Gạch nợ hóa đơn, hỗ trợ thu nhiều đợt và chuyển trạng thái Đã thu. \\
-        \textbf{UC10} & Báo cáo Doanh thu & Chủ trọ & Tổng hợp dòng tiền cần thu, tiền đã thu, dư nợ và tỷ lệ lấp đầy. \\
+        \textbf{V1} & \texttt{core\_schema.sql} & Khởi tạo các bảng lõi: \texttt{users}, \texttt{properties}, \texttt{property\_members}, \texttt{rooms}, \texttt{tenants}, \texttt{contracts}, \texttt{service\_prices}. \\
+        \textbf{V2} & \texttt{billing\_and\_payment.sql} & Khởi tạo bảng \texttt{meter\_readings}, \texttt{invoices}, \texttt{invoice\_items}, \texttt{payments}, \texttt{payment\_transactions}. \\
+        \textbf{V3} & \texttt{property\_bank\_account.sql} & Lưu cấu hình ngân hàng thụ hưởng VietQR (\texttt{bank\_code}, \texttt{bank\_account}) theo từng khu trọ. \\
+        \textbf{V4} & \texttt{tenant\_phone\_normalization.sql} & Chuẩn hóa định dạng số điện thoại khách thuê phục vụ liên kết tài khoản và tra cứu. \\
+        \textbf{V5} & \texttt{contract\_occupants.sql} & Hỗ trợ quản lý nhiều người ở thực tế (\texttt{contract\_occupants}) trong cùng một hợp đồng thuê. \\
+        \textbf{V6} & \texttt{service\_price\_tier.sql} & Bổ sung cấu hình đơn giá dịch vụ theo bậc thang/loại dịch vụ. \\
+        \textbf{V7} & \texttt{contract\_deposit\_settlement.sql} & Lưu thông tin quyết toán tiền cọc và hoàn trả khi thanh lý hợp đồng. \\
+        \textbf{V8} & \texttt{tenant\_account\_link.sql} & Liên kết hồ sơ khách thuê với tài khoản đăng nhập cho \textit{Cổng Khách Thuê}. \\
+        \textbf{V9} & \texttt{admin\_audit\_and\_moderation.sql} & Tạo bảng \texttt{admin\_audit\_logs} và \texttt{moderation\_flags} cho Web Admin Dashboard. \\
         \bottomrule
     \end{tabular}
 \end{table}
 
-\section{Thiết kế cơ sở dữ liệu và Lược đồ Lớp (Class Diagram)}
-Cơ sở dữ liệu được chuẩn hóa cao độ với các khóa chính chuẩn UUID để đảm bảo tính duy nhất và khả năng tương thích cao khi đồng bộ hóa dữ liệu.
+\section{Thiết kế các luồng xử lý đặc biệt (Sequence Diagrams)}
 
-\begin{figure}[htbp]
+\subsection{Luồng thanh toán trực tuyến VNPay / MoMo và Deep Link quay lại app}
+Một thách thức thực tế khi tích hợp cổng thanh toán trên di động là xử lý đúng địa chỉ IP của thiết bị sau proxy (\texttt{ClientIpUtils}) và đưa người dùng từ trình duyệt trở về đúng màn hình hóa đơn của ứng dụng sau khi xác nhận giao dịch (Hình \ref{fig:seq_payment}).
+
+\begin{figure}[H]
     \centering
-    \begin{tikzpicture}[node distance=2.8cm, auto, scale=0.85, every node/.style={transform shape}]
-        % Các bảng / Entities
-        \node [draw, rectangle, fill=green!10, rounded corners, minimum width=3.2cm, align=left] (user) {
-            \textbf{User (Người dùng)}\\\hline
-            + id: UUID [PK]\\
-            + username: String\\
-            + password: String\\
-            + fullName: String\\
-            + phone: String\\
-            + role: String
-        };
+    \includegraphics[width=0.98\textwidth]{images/diag_seq_payment.png}
+    \caption{Sơ đồ tuần tự luồng thanh toán VNPay / MoMo và tự động quay về ứng dụng}
+    \label{fig:seq_payment}
+\end{figure}
 
-        \node [draw, rectangle, fill=blue!10, rounded corners, minimum width=3.2cm, right of=user, node distance=5.5cm, align=left] (property) {
-            \textbf{Property (Khu trọ)}\\\hline
-            + id: UUID [PK]\\
-            + name: String\\
-            + address: String\\
-            + description: String
-        };
+\subsection{Luồng nạp dữ liệu Cache-First và Đồng bộ Offline-First}
+Để tránh tình trạng màn hình hiển thị các con số sai tạm thời (\texttt{0 đ}, \texttt{0/0}, chỉ số \texttt{0 $\rightarrow$ 35}) khi chờ phản hồi mạng, mọi màn hình chính tuân theo trình tự hai pha được minh họa tại Hình \ref{fig:seq_offline}.
 
-        \node [draw, rectangle, fill=blue!10, rounded corners, minimum width=3.2cm, below of=property, node distance=3.5cm, align=left] (room) {
-            \textbf{Room (Phòng trọ)}\\\hline
-            + id: UUID [PK]\\
-            + propertyId: UUID [FK]\\
-            + code: String\\
-            + price: Double\\
-            + status: String\\
-            + floor: Integer
-        };
-
-        \node [draw, rectangle, fill=orange!10, rounded corners, minimum width=3.2cm, left of=room, node distance=5.5cm, align=left] (tenant) {
-            \textbf{Tenant (Khách thuê)}\\\hline
-            + id: UUID [PK]\\
-            + propertyId: UUID [FK]\\
-            + fullName: String\\
-            + phone: String\\
-            + idNumber: String
-        };
-
-        \node [draw, rectangle, fill=yellow!15, rounded corners, minimum width=3.2cm, below of=room, node distance=3.6cm, align=left] (contract) {
-            \textbf{Contract (Hợp đồng)}\\\hline
-            + id: UUID [PK]\\
-            + roomId: UUID [FK]\\
-            + tenantId: UUID [FK]\\
-            + monthlyRent: Double\\
-            + deposit: Double\\
-            + status: String
-        };
-
-        \node [draw, rectangle, fill=red!10, rounded corners, minimum width=3.2cm, right of=room, node distance=5.5cm, align=left] (invoice) {
-            \textbf{Invoice (Hóa đơn)}\\\hline
-            + id: UUID [PK]\\
-            + roomId: UUID [FK]\\
-            + period: Date\\
-            + totalAmount: Double\\
-            + paidAmount: Double\\
-            + status: String
-        };
-
-        % Quan hệ liên kết
-        \draw [->, line width=1pt] (property) -- node[above] {\small 1..*} (user);
-        \draw [->, line width=1pt] (property) -- node[right] {\small 1..*} (room);
-        \draw [->, line width=1pt] (property) -- node[above] {\small 1..*} (tenant);
-        \draw [->, line width=1pt] (room) -- node[left] {\small 1..1} (contract);
-        \draw [->, line width=1pt] (tenant) -- node[above] {\small 1..*} (contract);
-        \draw [->, line width=1pt] (room) -- node[above] {\small 1..*} (invoice);
-    \end{tikzpicture}
-    \caption{Lược đồ lớp thực thể dữ liệu cốt lõi (Domain Class Diagram) của hệ thống Trọ Hub}
-    \label{fig:class_diagram}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.98\textwidth]{images/diag_seq_offline.png}
+    \caption{Sơ đồ tuần tự cơ chế Cache-First kết hợp Skeleton Loading trong Trọ Hub}
+    \label{fig:seq_offline}
 \end{figure}
 
 \newpage
@@ -515,69 +544,257 @@ Cơ sở dữ liệu được chuẩn hóa cao độ với các khóa chính chu
 % ------------------------------------------------------------------------------
 \chapter{Triển Khai Và Hiện Thực Hóa Hệ Thống}
 
-\section{Hiện thực hóa các tính năng giao diện nâng cao trên Android}
+\section{Hiện thực hóa phân hệ Backend API}
+Phân hệ Backend trong thư mục \texttt{backend/} được tổ chức chuẩn theo kiến trúc phân tầng \textit{Controller -- Service -- Repository -- Entity/DTO} với \textbf{17 REST Controllers} phục vụ đồng thời cả ứng dụng Mobile và Web Admin Dashboard. Mọi phản hồi từ API đều được chuẩn hóa qua lớp bao \texttt{ApiResponse<T>} (kèm mã trạng thái nghiệp vụ, ví dụ \texttt{1000} cho thành công) và \texttt{PageResponse<T>} cho các danh sách phân trang phía quản trị.
 
-\subsection{Màn hình giới thiệu (Onboarding Screens) với HorizontalPager Native}
-Ứng dụng áp dụng công nghệ \texttt{HorizontalPager} thuộc thư viện chính thức \texttt{androidx.compose.foundation.pager} (thay thế hoàn toàn thư viện Accompanist đã ngừng bảo trì). Giao diện gồm 3 slide trực quan giới thiệu các phân hệ chính kèm hiệu ứng chỉ báo vị trí (Dynamic Capsule Indicator). Khi người dùng hoàn thành, trạng thái được lưu vào \texttt{TokenManager} để lần khởi động sau ứng dụng sẽ tự động bỏ qua màn hình Onboarding và chuyển thẳng tới giao diện chính.
+\begin{table}[H]
+    \centering
+    \small
+    \caption{Tổng hợp các nhóm Endpoints RESTful API chính của phân hệ Backend}
+    \label{tab:backend_endpoints}
+    \begin{tabular}{@{}p{4.1cm}p{4.6cm}p{5.8cm}@{}}
+        \toprule
+        \textbf{Controller / Phân hệ} & \textbf{Đường dẫn gốc (Route)} & \textbf{Chức năng cốt lõi} \\
+        \midrule
+        \texttt{Authentication}, \texttt{User} & \texttt{/auth}, \texttt{/users} & Đăng nhập Email/Username, OTP đăng ký, Google OAuth, cấp phát/làm mới JWT, xem hồ sơ \texttt{/users/myInfo}. \\
+        \texttt{Property}, \texttt{Room}, \texttt{ServicePrice} & \texttt{/properties}, \texttt{.../rooms}, \texttt{.../service-prices} & CRUD khu trọ, cấu hình tài khoản ngân hàng VietQR, quản lý phòng trọ và biểu giá dịch vụ theo khu. \\
+        \texttt{Tenant}, \texttt{Contract} & \texttt{.../tenants}, \texttt{.../contracts} & Quản lý hồ sơ khách thuê, chuẩn hóa SĐT, tạo/thanh lý hợp đồng, quyết toán cọc và danh sách người ở cùng. \\
+        \texttt{MeterReading}, \texttt{Invoice} & \texttt{.../meter-readings}, \texttt{.../invoices} & Ghi nhận chỉ số điện/nước theo kỳ, kiểm tra trùng kỳ, tính tiền tự động và xuất hóa đơn hàng tháng. \\
+        \texttt{Payment}, \texttt{VnPay}, \texttt{Momo} & \texttt{.../payments}, \texttt{/vnpay}, \texttt{/momo} & Gạch nợ thủ công, tạo URL thanh toán Sandbox kèm \texttt{ClientIpUtils}, xác thực chữ ký HMAC và trả Deep Link. \\
+        \texttt{RevenueReport}, \texttt{Sync} & \texttt{.../reports}, \texttt{.../sync} & Thống kê doanh thu theo khoảng tháng (\texttt{billed}, \texttt{collected}, \texttt{outstanding}) và đồng bộ dữ liệu Offline-First. \\
+        \texttt{TenantPortalController} & \texttt{/tenant-portal} & Tra cứu thông tin khu trọ, phòng đang thuê, hóa đơn và mã thanh toán cho tài khoản khách thuê. \\
+        \texttt{AdminController} & \texttt{/admin/*} & Toàn bộ API quản trị hệ thống: \texttt{/overview}, \texttt{/users}, \texttt{/owners}, \texttt{/properties}, \texttt{/rooms}, \texttt{/invoices}, \texttt{/moderation}, \texttt{/activity}. \\
+        \bottomrule
+    \end{tabular}
+\end{table}
 
-\subsection{Hiệu ứng tải dữ liệu Skeleton Shimmer (Shimmer Loading Placeholder)}
-Thay vì sử dụng các vòng xoay \texttt{CircularProgressIndicator} đơn điệu dễ gây ức chế cho người dùng khi tải dữ liệu qua mạng, ứng dụng hiện thực hóa một custom \texttt{Modifier.shimmerEffect()} hoàn toàn bằng mã Compose:
+\subsection{Xử lý nghiệp vụ thanh toán, IP động và đối soát}
 \begin{itemize}
-    \item Sử dụng \texttt{rememberInfiniteTransition} kết hợp \texttt{animateFloat} để sinh ra một tọa độ chuyển động tuần hoàn từ $-300f$ đến $1200f$.
-    \item Sử dụng \texttt{Brush.linearGradient} với 3 điểm dừng màu: Màu nền xám (\#E2E8F0) $\rightarrow$ Ánh kim sáng (\#F8FAFC) $\rightarrow$ Màu nền xám (\#E2E8F0).
-    \item Thẻ \texttt{SkeletonInvoiceCard} giả lập cấu trúc hoàn chỉnh của hóa đơn tiền trọ trong thời gian chờ phản hồi từ máy chủ.
+    \item \textbf{Xác định IP thực qua \texttt{ClientIpUtils}}: Khi Backend đặt sau proxy/tunnel (như Nginx hoặc Cloudflare), hàm đọc tuần tự các header \texttt{X-Forwarded-For}, \texttt{CF-Connecting-IP} và \texttt{X-Real-IP} để chuyển đổi về IPv4 hợp lệ theo yêu cầu khắt khe của cổng VNPay thay vì nhận địa chỉ nội bộ \texttt{127.0.0.1}.
+    \item \textbf{Return URL linh hoạt \& \texttt{PaymentResultPage}}: \texttt{VnPayService} và \texttt{MomoService} tiếp nhận cấu hình \texttt{returnUrl} động từ client/server, sau khi kiểm tra chữ ký HMAC và cập nhật trạng thái \texttt{PAID} cho hóa đơn sẽ trả về trang kết quả HTML tích hợp nút/chuyển hướng tự động tới Deep Link \texttt{trohub://payment-result}.
 \end{itemize}
 
-\subsection{Nút hành động nhanh Gọi điện \& Nhắn tin Zalo (Android Intents)}
-Ứng dụng cung cấp thẻ liên hệ nhanh \texttt{ContactCard} với hai giải pháp kết nối thông minh:
-\begin{enumerate}
-    \item \textbf{Gọi điện}: Kích hoạt Intent với hành động \texttt{Intent.ACTION\_DIAL} kèm URI \texttt{"tel:\$phone"}. Giải pháp này chuyển trực tiếp số điện thoại vào bàn phím quay số hệ thống để người dùng chủ động bấm gọi. Nhờ đó, ứng dụng \textbf{không cần yêu cầu quyền nguy hiểm} \texttt{CALL\_PHONE}, tuân thủ 100\% chính sách kiểm duyệt của Google Play Store.
-    \item \textbf{Nhắn tin Zalo}: Khởi tạo Intent \texttt{Intent.ACTION\_VIEW} với đường dẫn Deep Link \texttt{"https://zalo.me/\$phone"}. Ứng dụng tự động chuẩn hóa số điện thoại đầu số Việt Nam (chuyển đổi tiền tố \texttt{0xxx} thành \texttt{84xxx}) và có khối \texttt{try-catch} bảo vệ, hiển thị thông báo Toast lịch sự nếu thiết bị chưa cài đặt ứng dụng Zalo.
-\end{enumerate}
+\subsection{Thống kê doanh thu và Cơ chế kiểm toán hệ thống}
+\begin{itemize}
+    \item \textbf{Tổng hợp doanh thu (\texttt{RevenueReportService})}: Truy vấn các hóa đơn đã phát hành trong khoảng 6--24 tháng (\texttt{ISSUED}, \texttt{PARTIALLY\_PAID}, \texttt{PAID}; loại trừ \texttt{DRAFT} và \texttt{CANCELLED}), tính toán \texttt{totalBilled}, \texttt{totalCollected}, \texttt{totalOutstanding}, tỷ lệ lấp đầy và danh sách chi tiết từng tháng.
+    \item \textbf{Kiểm toán thao tác quản trị (\texttt{AdminService})}: Mọi thao tác nhạy cảm từ Web Admin Dashboard (khóa/xóa tài khoản, xóa mềm nhà trọ/phòng, hủy hóa đơn, thay đổi role) đều yêu cầu \texttt{AdminActionReasonRequest} (lý do bắt buộc) và ghi vết vào bảng \texttt{admin\_audit\_logs}.
+\end{itemize}
 
-\subsection{Xác thực sinh trắc học vân tay (Biometric Authentication)}
-Tích hợp thư viện \texttt{androidx.biometric:biometric:1.2.0-alpha05}. Lớp trợ giúp \texttt{BiometricAuthHelper} tự động kiểm tra phần cứng thiết bị thông qua \texttt{BiometricManager}. Để \texttt{BiometricPrompt} hoạt động hoàn hảo trong môi trường Compose, lớp \texttt{MainActivity} được cấu hình kế thừa từ \texttt{FragmentActivity}. Khi xác thực vân tay thành công, ứng dụng lập tức khôi phục Token đã lưu để đăng nhập phiên làm việc an toàn.
+\section{Hiện thực hóa phân hệ Web Admin Dashboard}
+Phân hệ Web Dashboard trong thư mục \texttt{admin-dashboard/} được xây dựng bằng \textbf{React 19}, \textbf{TypeScript 5.9}, \textbf{Vite 7} và \textbf{Axios}, đóng vai trò cổng điều hành tập trung dành riêng cho tài khoản quản trị nền tảng (\texttt{System ADMIN}).
 
-\subsection{Cơ chế cập nhật lạc quan (Optimistic UI Update) cho trạng thái phòng}
-Khi người dùng bấm nút \textbf{"Bảo trì / Đưa vào sử dụng"}, hệ thống ngay lập tức thay đổi trạng thái hiển thị của phòng trên màn hình trước khi nhận được phản hồi từ mạng, đồng thời hiển thị hiệu ứng \texttt{CircularProgressIndicator} kích thước 13dp ngay trên nút bấm. Nếu kết nối mạng thành công, trạng thái được giữ nguyên; nếu xảy ra lỗi, giao diện tự động hoàn tác (rollback) về trạng thái cũ và hiển thị thông báo lỗi. Cơ chế này loại bỏ hoàn toàn độ trễ 4--5 giây khi thao tác qua mạng không dây.
+\begin{table}[H]
+    \centering
+    \small
+    \caption{Các trang chức năng và định tuyến trên Web Admin Dashboard}
+    \label{tab:admin_pages}
+    \begin{tabular}{@{}p{3.0cm}p{2.9cm}p{8.6cm}@{}}
+        \toprule
+        \textbf{Trang / Thành phần} & \textbf{Route} & \textbf{Chức năng và API tương tác} \\
+        \midrule
+        \texttt{LoginPage} & \texttt{/login} & Đăng nhập dành riêng cho \texttt{role === 'ADMIN'}; hiển thị cảnh báo khóa tạm 15 phút khi sai quá giới hạn (\texttt{code 1005}) hoặc thông báo hết phiên. \\
+        \texttt{OverviewPage} & \texttt{/app} & Hiển thị 8 thẻ chỉ số tổng quan toàn nền tảng từ \texttt{GET /admin/overview} (tài khoản, chủ trọ, nhà trọ, phòng, phòng ACTIVE, hóa đơn, thanh toán, tiền đã thu). \\
+        \texttt{UsersPage} & \texttt{/app/users} & Tìm kiếm, lọc theo role/trạng thái; mở \texttt{UserDialog} sửa hồ sơ, gán platform role (\texttt{USER/ADMIN}), gán property role (\texttt{OWNER/MANAGER}), khóa/xóa tài khoản. \\
+        \texttt{OwnersPage} & \texttt{/app/owners} & Theo dõi danh sách chủ trọ, số khu trọ và số phòng đang vận hành thông qua \texttt{GET /admin/owners}. \\
+        \texttt{PropertiesAndRoomsPage} & \texttt{/app/properties} & Giám sát toàn bộ nhà trọ và phòng trên hệ thống, xem chi tiết, kiểm duyệt cờ vi phạm (\texttt{moderation}) và xóa mềm kèm lý do. \\
+        \texttt{InvoicesPage} & \texttt{/app/invoices} & Lọc hóa đơn theo trạng thái, kỳ, khu trọ; xem chi tiết khoản thu và hủy hóa đơn vi phạm qua \texttt{POST /admin/invoices/\{id\}/cancel}. \\
+        \texttt{ActivityPage} & \texttt{/app/activity} & Tra cứu nhật ký hoạt động kiểm toán (\texttt{AdminAuditLog}) phân trang từ \texttt{GET /admin/activity}. \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\subsection{Kiến trúc bảo mật phiên và giao diện tái sử dụng}
+\begin{itemize}
+    \item \textbf{Bảo vệ tuyến \texttt{ProtectedRoute} \& \texttt{SessionContext}}: Access token được lưu trong \texttt{sessionStorage} và tự động gắn qua Axios Interceptor. Khi nhận HTTP \texttt{401}, hệ thống xóa phiên và chuyển hướng về \texttt{/login} với lý do \texttt{session-expired}; nếu tài khoản không mang quyền \texttt{ADMIN} sẽ bị chặn ngay trước khi vào \texttt{/app}.
+    \item \textbf{Bộ thành phần giao diện chuẩn hóa (\texttt{AdminPages.tsx})}: Xây dựng đồng bộ các thành phần tái sử dụng gồm \texttt{DataTable}, \texttt{Pagination} phân trang phía máy chủ, \texttt{StatusPill}, hộp thoại \texttt{Modal} (\texttt{UserDialog}) và cơ chế \texttt{confirmWithReason()} bắt buộc quản trị viên nhập lý do trước khi thực thi các lệnh thay đổi/xóa dữ liệu, đồng thời hỗ trợ giao diện đáp ứng (\textit{responsive sidebar drawer}) trên màn hình nhỏ.
+    \item \textbf{Kiểm chứng chất lượng mã nguồn}: Mã nguồn Web Dashboard đạt chuẩn kiểm tra tĩnh \texttt{npm run lint} (ESLint + TypeScript) và đóng gói thành công qua \texttt{npm run build}.
+\end{itemize}
+
+\section{Hiện thực hóa phân hệ Frontend Mobile Android}
+
+\subsection{Cấu trúc ứng dụng và điều hướng}
+Toàn bộ ứng dụng Android được khởi tạo từ lớp \texttt{TroHubApplication}, cấu hình sẵn cơ sở dữ liệu \texttt{TroHubDatabase}, \texttt{RepositoryProvider}, bộ giám sát mạng \texttt{NetworkMonitor} và lịch đồng bộ \texttt{SyncScheduler}. Điều hướng giữa hơn 10 màn hình chức năng được quản lý tập trung qua \texttt{AppRoute.kt}, bao gồm Onboarding (\texttt{HorizontalPager} bản địa), Đăng nhập/Đăng ký OTP/Google Sign-In, Trang chủ Dashboard, Phòng, Khách thuê, Ghi điện nước, Hóa đơn/Chi tiết hóa đơn, Báo cáo doanh thu, Cài đặt và Cổng Khách thuê.
+
+\subsection{Hệ thống xác thực và Cổng Khách thuê (Tenant Portal)}
+\begin{itemize}
+    \item \textbf{Tự động phân luồng \& Chuyển đổi chế độ}: Dựa trên danh sách khu trọ trả về từ API \texttt{getProperties()}, ứng dụng mở Dashboard Chủ trọ nếu người dùng sở hữu/quản lý khu trọ, hoặc mở \textbf{Cổng Khách thuê (\texttt{TenantPortalScreen})} nếu đang thuê phòng, đồng thời cho phép chuyển nhanh giữa hai chế độ ngay trên thanh tiêu đề.
+    \item \textbf{Hoàn thiện hiển thị Cổng Khách thuê}: Khắc phục lỗi chip trạng thái \textit{"Đang thuê"} bị cắt trên màn hình hẹp và đồng bộ thông tin tên khu trọ, giá thuê hàng tháng, tài khoản ngân hàng chủ trọ cùng danh sách hóa đơn từng kỳ.
+\end{itemize}
+
+\subsection{Triển khai Offline-First, Cache-First và Optimistic UI}
+\begin{itemize}
+    \item \textbf{Lớp Repository hợp nhất}: 6 Repository (\texttt{Property}, \texttt{Room}, \texttt{Tenant}, \texttt{Contract}, \texttt{Invoice}, \texttt{ServicePrice}) cung cấp hàm đọc nhanh từ Room SQLite (\texttt{getCached*}) và làm mới đồng bộ API (\texttt{refresh*}).
+    \item \textbf{Đồng bộ nền WorkManager}: Khi thiết bị ngoại tuyến, người dùng vẫn tra cứu đầy đủ dữ liệu đã cache; khi khôi phục mạng, \texttt{NetworkMonitor} kích hoạt \texttt{SyncWorker} đồng bộ ngầm với Backend.
+    \item \textbf{Optimistic UI Update}: Trên \texttt{RoomListScreen}, thao tác chuyển trạng thái \textit{"Bảo trì / Đưa vào sử dụng"} cập nhật giao diện tức thì trên \texttt{StateFlow} và tự động hoàn tác (rollback) nếu API thất bại.
+\end{itemize}
+
+\subsection{Chuẩn hóa trải nghiệm UI/UX: InputBorder và Skeleton Shimmer}
+Nhằm loại bỏ hai điểm trừ thường gặp là viền ô nhập quá nhạt và nháy dữ liệu tạm (\texttt{0 ₫}, \texttt{0/0}, \texttt{0 $\rightarrow$ 35 kWh}) trong lúc chờ API:
+\begin{itemize}
+    \item \textbf{Chuẩn hóa viền nhập liệu (\texttt{InputBorder})}: Định nghĩa \texttt{InputBorder = Color(0xFF94A3B8)} làm màu \texttt{outline} mặc định trong \texttt{TroHubTheme} và loại bỏ \texttt{Color.Transparent} ở các ô tìm kiếm của \texttt{RoomListScreen}, \texttt{TenantListScreen}, giúp mọi ô nhập có viền rõ nét ở cả hai trạng thái focus và unfocused.
+    \item \textbf{Hiệu ứng Skeleton Shimmer thay dữ liệu tạm}: Mở rộng \texttt{SkeletonInvoiceCard.kt} với \texttt{Modifier.shimmerEffect()} quét dải gradient tuần hoàn, cung cấp các khung \texttt{SkeletonSummaryCard}, \texttt{SkeletonListCard}, \texttt{SkeletonMeterCard} trên các màn hình chính khi chưa có dữ liệu cache hoặc đang đổi phòng.
+\end{itemize}
+
+\subsection{Ghi chỉ số Điện Nước, Lập hóa đơn và Thanh toán đa kênh}
+\begin{itemize}
+    \item \textbf{Kiểm tra trùng kỳ ghi (\texttt{MeterReadingViewModel})}: Tự nạp chỉ số kỳ trước, giữ \texttt{roomMeterCache} theo từng phòng và kiểm tra hóa đơn trong kỳ hiện tại để cảnh báo/khóa ghi đè khi phòng đã xuất hóa đơn.
+    \item \textbf{Lập hóa đơn \& Thanh toán}: Tự động cộng Tiền phòng, Điện, Nước, Dịch vụ cố định và Phát sinh; hỗ trợ tạo mã \textbf{VietQR NAPAS 247} qua \texttt{Coil AsyncImage}, thanh toán trực tuyến \textbf{VNPay / MoMo Sandbox} kèm Deep Link \texttt{trohub://payment-result} và liên hệ nhanh qua \texttt{ACTION\_DIAL} / Zalo Deep Link.
+\end{itemize}
+
+\subsection{Biểu đồ cột doanh thu 6 tháng tương tác (\texttt{RevenueReportScreen})}
+Màn hình \textbf{Báo Cáo Doanh Thu} nâng cấp phần thống kê các tháng thành \textbf{biểu đồ cột 2 lớp} trực quan và sửa lỗi ánh xạ JSON (\texttt{billed}, \texttt{collected}, \texttt{outstanding}) trong \texttt{RevenueReportModels.kt}, kết hợp \texttt{buildMonthlySummariesFromInvoices} để nạp tức thì từ cache SQLite:
+\begin{itemize}
+    \item Cột nền xanh nhạt thể hiện \textbf{Tổng hóa đơn phát hành}; cột xanh đậm (\texttt{PrimaryGreen}) bên trong thể hiện \textbf{Số tiền thực thu}, kèm lưới chia trục Y tự động và giá trị rút gọn trên đỉnh mỗi cột.
+    \item Khi chạm vào cột tháng bất kỳ (T7--T12), khung \textbf{Chi tiết tháng} bên dưới lập tức cập nhật chính xác Tổng hóa đơn, Đã thu, Còn nợ, số hóa đơn và thanh tiến độ thu tiền.
+\end{itemize}
 
 \newpage
 
 % ------------------------------------------------------------------------------
 % CHƯƠNG 4: KẾT QUẢ VÀ ĐÁNH GIÁ
 % ------------------------------------------------------------------------------
-\chapter{Kết Quả Và Đánh Giá}
+\chapter{Kết Quả Đạt Được, Kiểm Thử Và Đánh Giá}
 
-\section{Kết quả đạt được}
-Ứng dụng di động **Trọ Hub** đã được đóng gói thành công thành tệp cài đặt \texttt{app-debug.apk} và chạy thực nghiệm ổn định trên cả thiết bị giả lập Android Emulator (API 34 - 37) và điện thoại thông minh Android thực tế:
-\begin{itemize}
-    \item 100\% các màn hình tuân thủ ngôn ngữ Material Design 3, độ phản hồi cảm ứng mượt mà (đạt 60 fps).
-    \item Đồng bộ hóa hoàn toàn số liệu doanh thu giữa Dashboard Trang chủ và danh sách Hóa đơn: Thể hiện rõ ràng cơ cấu \textbf{Tiền phòng} và \textbf{Tiền điện nước, dịch vụ lũy kế}.
-    \item Khởi tạo mã VietQR chuẩn xác, tương thích với tất cả các ứng dụng ngân hàng số tại Việt Nam.
-\end{itemize}
+\section{Kết quả giao diện thực tế trên thiết bị Android}
+Ứng dụng \textbf{Trọ Hub} đã được biên dịch thành công thành tệp \texttt{app-debug.apk} và vận hành ổn định trên điện thoại Android thật (\textit{AEOP519 -- Android 13}) kết nối với Backend API trực tiếp. Các hình ảnh dưới đây được chụp trực tiếp trên thiết bị kiểm thử sau phiên bản hoàn thiện cuối cùng.
 
-\section{Đánh giá kết quả kiểm thử (Test Cases)}
-\begin{table}[htbp]
+\begin{figure}[H]
+    \centering
+    \begin{subfigure}[b]{0.31\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{images/screen_home.png}
+        \caption{Trang chủ Dashboard}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.31\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{images/screen_rooms.png}
+        \caption{Danh sách phòng \& viền ô tìm}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.31\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{images/screen_tenants.png}
+        \caption{Khách thuê \& liên hệ nhanh}
+    \end{subfigure}
+    \caption{Giao diện Trang chủ, Quản lý phòng và Khách thuê với viền \texttt{InputBorder} rõ nét}
+    \label{fig:ui_core_screens}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \begin{subfigure}[b]{0.31\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{images/screen_meter_reading.png}
+        \caption{Ghi chỉ số điện nước}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.31\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{images/screen_invoices.png}
+        \caption{Thu tiền \& Hóa đơn}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.31\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{images/screen_invoice_detail.png}
+        \caption{Chi tiết hóa đơn từng phòng}
+    \end{subfigure}
+    \caption{Luồng nghiệp vụ Ghi điện nước, Danh sách hóa đơn và Chi tiết khoản phí}
+    \label{fig:ui_billing_screens}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \begin{subfigure}[b]{0.31\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{images/screen_vnpay.png}
+        \caption{Cổng VNPay Sandbox}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.31\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{images/screen_tenant_portal.png}
+        \caption{Cổng Khách thuê}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.31\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{images/screen_revenue_chart.png}
+        \caption{Biểu đồ cột doanh thu 6 tháng}
+    \end{subfigure}
+    \caption{Thanh toán VNPay, Cổng Khách thuê và Biểu đồ cột doanh thu các tháng}
+    \label{fig:ui_payment_report}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.33\textwidth]{images/screen_settings.png}
+    \caption{Màn hình Cài đặt thông tin chủ trọ và tài khoản VietQR thụ hưởng}
+    \label{fig:ui_settings}
+\end{figure}
+
+\section{So sánh Thiết kế ban đầu và Mức độ hoàn thiện thực tế}
+\begin{table}[H]
     \centering
     \small
-    \caption{Bảng tổng hợp kết quả kiểm thử các chức năng chính của hệ thống}
-    \label{tab:test_cases}
-    \begin{tabular}{@{}llp{6.0cm}p{3.5cm}c@{}}
+    \caption{Bảng đối chiếu giữa thiết kế ban đầu và mức độ hoàn thiện sản phẩm}
+    \label{tab:design_vs_actual}
+    \begin{tabular}{@{}p{3.9cm}p{5.0cm}p{5.6cm}@{}}
         \toprule
-        \textbf{Mã TC} & \textbf{Chức năng kiểm thử} & \textbf{Kịch bản thực hiện} & \textbf{Kết quả mong đợi} & \textbf{Đánh giá} \\
+        \textbf{Hạng mục} & \textbf{Thiết kế ban đầu} & \textbf{Thực tế hoàn thiện} \\
         \midrule
-        \textbf{TC01} & Đăng nhập hệ thống & Nhập tài khoản \texttt{nguyendevmobile} và mật khẩu hợp lệ. & Đăng nhập thành công, chuyển tới Dashboard. & \textbf{ĐẠT} \\
-        \textbf{TC02} & Đăng nhập sai & Nhập sai mật khẩu tài khoản. & Báo lỗi "Tên đăng nhập hoặc mật khẩu không đúng". & \textbf{ĐẠT} \\
-        \textbf{TC03} & Đăng nhập Vân tay & Nhấn nút quét vân tay tại màn hình đăng nhập. & Hiển thị BiometricPrompt, quét đúng sẽ vào app. & \textbf{ĐẠT} \\
-        \textbf{TC04} & Đổi trạng thái Bảo trì & Bấm nút "Bảo trì" tại Phòng 103. & Trạng thái chuyển ngay sang BẢO TRÌ (Optimistic). & \textbf{ĐẠT} \\
-        \textbf{TC05} & Ghi số điện nước & Nhập chỉ số mới nhỏ hơn chỉ số cũ. & Báo lỗi cảnh báo chỉ số mới không hợp lệ. & \textbf{ĐẠT} \\
-        \textbf{TC06} & Lập hóa đơn tự động & Nhấn nút tính tiền tháng 11/2026. & Tự động cộng: Tiền phòng + Điện + Nước + Dịch vụ. & \textbf{ĐẠT} \\
-        \textbf{TC07} & Tạo mã VietQR & Mở chi tiết hóa đơn phòng 101. & Mã QR hiển thị đúng STK, số tiền và nội dung phòng. & \textbf{ĐẠT} \\
-        \textbf{TC08} & Gọi điện người thuê & Nhấn nút "Gọi điện" trên thẻ khách. & Mở ứng dụng gọi điện của máy có sẵn số điện thoại. & \textbf{ĐẠT} \\
-        \textbf{TC09} & Nhắn tin Zalo & Nhấn nút "Nhắn Zalo" trên thẻ khách. & Mở ứng dụng Zalo dẫn tới khung chat người thuê. & \textbf{ĐẠT} \\
+        Kiến trúc dữ liệu Mobile & Gọi trực tiếp Retrofit tới REST API khi mở màn hình. & Nâng cấp lên \textbf{Offline-First}: Room Database + Repository + WorkManager đồng bộ nền. \\
+        \midrule
+        Hiển thị khi tải dữ liệu & Vòng xoay loading hoặc hiện giá trị mặc định \texttt{0} trước khi có API. & Kết hợp \textbf{Cache-First} (< 20ms) và \textbf{Skeleton Shimmer} ở mọi màn hình, loại bỏ nháy dữ liệu sai. \\
+        \midrule
+        Thanh toán hóa đơn & Chỉ tạo ảnh mã VietQR tĩnh để chuyển khoản thủ công. & Hỗ trợ đầy đủ \textbf{VietQR + VNPay + MoMo Sandbox} kèm Deep Link tự quay lại app. \\
+        \midrule
+        Báo cáo doanh thu & Hiển thị thẻ tổng quan và danh sách chữ doanh thu các tháng. & Nâng cấp thành \textbf{Biểu đồ cột 6 tháng tương tác} chạm để xem Tổng thu, Đã thu và Còn nợ. \\
+        \midrule
+        Kênh quản trị Web & Chỉ tập trung trên ứng dụng di động Android. & Mở rộng hoàn thiện \textbf{Web Admin Dashboard (React/TS/Vite)} dành cho System ADMIN với đầy đủ 6 phân hệ giám sát và nhật ký \texttt{AdminAuditLog}. \\
         \bottomrule
     \end{tabular}
 \end{table}
+
+\section{Bảng tổng hợp kết quả kiểm thử (Test Cases)}
+\begin{longtable}{@{}p{1.2cm}p{3.0cm}p{5.2cm}p{4.0cm}c@{}}
+    \caption{Bảng kết quả kiểm thử thực tế trên thiết bị Android thật (\textit{AEOP519 -- Android 13}), Backend API và Web Build}
+    \label{tab:test_cases}\\
+    \toprule
+    \textbf{Mã TC} & \textbf{Chức năng} & \textbf{Kịch bản kiểm thử} & \textbf{Kết quả ghi nhận} & \textbf{Đánh giá} \\
+    \midrule
+    \endfirsthead
+    \toprule
+    \textbf{Mã TC} & \textbf{Chức năng} & \textbf{Kịch bản kiểm thử} & \textbf{Kết quả ghi nhận} & \textbf{Đánh giá} \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endfoot
+    \textbf{TC01} & Đăng nhập & Nhập Email/Tên đăng nhập hợp lệ (\texttt{chutro01}) và mật khẩu đúng. & Đăng nhập thành công, nạp khu trọ và vào Trang chủ. & \textbf{ĐẠT} \\
+    \textbf{TC02} & Đăng ký OTP & Đăng ký tài khoản mới và nhập mã OTP từ Email. & Xác thực thành công và tạo phiên đăng nhập mới. & \textbf{ĐẠT} \\
+    \textbf{TC03} & Optimistic UI Phòng & Bấm chuyển trạng thái phòng sang Bảo trì. & Chip trạng thái cập nhật ngay lập tức, đồng bộ BE ổn định. & \textbf{ĐẠT} \\
+    \textbf{TC04} & Viền ô nhập liệu & Mở danh sách Phòng, Khách thuê, Ghi điện nước, Hóa đơn. & Mọi ô tìm kiếm/nhập liệu hiện rõ viền \texttt{InputBorder}. & \textbf{ĐẠT} \\
+    \textbf{TC05} & Chống nháy dữ liệu & Chuyển sang Phòng 102 chưa cache ở màn Ghi điện nước. & Hiện \texttt{SkeletonMeterCard} trong lúc chờ, sau đó hiện đúng \texttt{255 -> 290 kWh}. & \textbf{ĐẠT} \\
+    \textbf{TC06} & Lập hóa đơn tự động & Tạo hóa đơn tháng cho Phòng 102/301 đã ghi chỉ số. & Tính đúng Tiền phòng + Điện + Nước + Dịch vụ, cập nhật tổng thu. & \textbf{ĐẠT} \\
+    \textbf{TC07} & Thanh toán VietQR & Mở chi tiết hóa đơn P.102 và chọn mã VietQR. & Hiển thị đúng QR NAPAS theo số tiền và nội dung phòng. & \textbf{ĐẠT} \\
+    \textbf{TC08} & VNPay \& Deep Link & Chọn thanh toán VNPay trên thiết bị thật và hoàn tất trên Sandbox. & Xử lý đúng IP động (\texttt{ClientIpUtils}), quay lại app qua \texttt{trohub://payment-result}. & \textbf{ĐẠT} \\
+    \textbf{TC09} & Cổng Khách thuê & Đăng nhập tài khoản thuê phòng P.201. & Hiện chip \textit{"Đang thuê"} đầy đủ, thông tin chủ trọ và hóa đơn. & \textbf{ĐẠT} \\
+    \textbf{TC10} & Chế độ Offline & Ngắt Wi-Fi/4G và mở các màn hình Phòng, Hóa đơn, Khách thuê. & Dữ liệu hiển thị tức thì từ Room SQLite, không văng ứng dụng. & \textbf{ĐẠT} \\
+    \textbf{TC11} & Biểu đồ doanh thu & Mở Báo cáo doanh thu và chạm cột T11, T12. & Hiển thị đủ 6 cột T7--T12; chạm T11 hiện đúng \texttt{13.878.000 đ}. & \textbf{ĐẠT} \\
+    \textbf{TC12} & Backend API & Khởi chạy Spring Boot + Flyway \texttt{V1}--\texttt{V9} trên PostgreSQL. & Migration thành công, các endpoint trả đúng \texttt{ApiResponse}. & \textbf{ĐẠT} \\
+    \textbf{TC13} & Bảo vệ Admin Route & Thử truy cập \texttt{/app} bằng tài khoản không có role \texttt{ADMIN}. & \texttt{ProtectedRoute} chặn truy cập và điều hướng về \texttt{/login}. & \textbf{ĐẠT} \\
+    \textbf{TC14} & Web Dashboard Build & Chạy kiểm tra \texttt{npm run lint} và \texttt{npm run build} tại \texttt{admin-dashboard/}. & Không có lỗi lint và đóng gói production bundle thành công. & \textbf{ĐẠT} \\
+\end{longtable}
+
+\section{Điểm mới và tính sáng tạo của sản phẩm}
+\begin{enumerate}
+    \item \textbf{Trải nghiệm mượt mà theo chuẩn Cache-First + Skeleton}: Loại bỏ hoàn toàn hiện tượng màn hình trắng hoặc hiển thị số \texttt{0} sai sự thật khi chờ mạng.
+    \item \textbf{Hoạt động bền bỉ khi mất mạng (Offline-First)}: Kết hợp hoàn chỉnh \textit{Room Database} và \textit{WorkManager} để phục vụ môi trường nhà trọ thường yếu sóng.
+    \item \textbf{Khép kín vòng đời thanh toán di động}: Kết hợp cả \textit{VietQR chuyển khoản tức thời} và \textit{VNPay/MoMo Sandbox} có \textit{Deep Link} tự động quay về ứng dụng.
+    \item \textbf{Biểu đồ cột tài chính trực quan tự dựng}: Cho phép chủ trọ so sánh nhanh tỷ lệ \textit{Tổng phát hành / Thực thu} qua 6 tháng chỉ bằng thao tác chạm từng cột.
+    \item \textbf{Hệ sinh thái đồng bộ 3 lớp (Mobile -- Web -- Backend)}: Tận dụng cùng một lõi API phân quyền cho cả quản trị trên trình duyệt lẫn tác nghiệp di động tại phòng trọ.
+\end{enumerate}
 
 \newpage
 
@@ -587,23 +804,24 @@ Khi người dùng bấm nút \textbf{"Bảo trì / Đưa vào sử dụng"}, h�
 \chapter{Kết Luận Và Hướng Phát Triển}
 
 \section{Kết luận}
-Đề tài nghiên cứu và xây dựng ứng dụng di động **Trọ Hub** đã hoàn thành toàn diện các mục tiêu đề ra ban đầu. Đồ án đã mang lại các giá trị nổi bật:
+Đồ án \textbf{"Xây dựng hệ thống quản lý nhà trọ thông minh Trọ Hub"} đã hoàn thành toàn diện các mục tiêu đề ra cả về chiều sâu kỹ thuật lẫn tính ứng dụng thực tế trên cả 3 phân hệ (\textbf{Frontend Mobile Android}, \textbf{Web Admin Dashboard} và \textbf{Backend RESTful API}):
 \begin{enumerate}
-    \item \textbf{Về mặt khoa học và kỹ thuật}: Ứng dụng thành công các công nghệ tiên tiến nhất của hệ sinh thái Android: Jetpack Compose M3, MVVM, Kotlin Coroutines, StateFlow, AndroidX Biometric kết hợp kiến trúc dịch vụ RESTful API bảo mật với Spring Boot 3 và JWT.
-    \item \textbf{Về mặt ứng dụng thực tiễn}: Đưa ra một giải pháp số hóa toàn diện quy trình quản lý nhà trọ, nâng cao tính chuyên nghiệp, minh bạch và tiết kiệm chi phí vận hành cho các hộ kinh doanh nhà trọ tại Việt Nam.
+    \item \textbf{Về mặt kỹ thuật}: Làm chủ hoàn toàn quy trình phát triển ứng dụng di động Android (Kotlin, Jetpack Compose M3, MVVM, Room Database, WorkManager, Deep Link thanh toán), kết hợp Web React/TypeScript/Vite và Backend Spring Boot RESTful API trên PostgreSQL.
+    \item \textbf{Về mặt thực tiễn}: Xây dựng được sản phẩm có thể vận hành thực tế cho cả Chủ trọ, Quản lý và Khách thuê, giải quyết dứt điểm bài toán chốt điện nước, xuất hóa đơn, đối soát thu tiền và thống kê dòng tiền hàng tháng.
 \end{enumerate}
 
 \section{Hạn chế của đề tài}
 \begin{itemize}
-    \item Chưa tích hợp module tự động đọc số điện nước qua hình ảnh chụp công tơ bằng trí tuệ nhân tạo (OCR / Computer Vision).
-    \item Cơ chế thông báo đẩy (Push Notification) mới đang ở giai đoạn tích hợp thử nghiệm cục bộ, chưa đồng bộ trọn vẹn qua dịch vụ Firebase Cloud Messaging trên quy mô lớn.
+    \item Chưa tích hợp tính năng quét ảnh mặt đồng hồ điện/nước tự động nhận dạng chữ số bằng thị giác máy tính (AI OCR).
+    \item Chưa có máy chủ gửi thông báo đẩy thời gian thực (\textit{Firebase Cloud Messaging}) quy mô lớn để tự động nhắc lịch đóng tiền phòng khi đến hạn.
+    \item Chức năng xuất tệp báo cáo Excel/PDF trực tiếp trên điện thoại và thống kê biểu đồ trên Web Dashboard cần tiếp tục mở rộng bổ sung thêm endpoint phân tích.
 \end{itemize}
 
 \section{Hướng phát triển trong tương lai}
 \begin{itemize}
-    \item \textbf{Tích hợp phần cứng IoT}: Kết nối trực tiếp với công tơ điện và đồng hồ nước thông minh để tự động cập nhật chỉ số tiêu thụ theo thời gian thực mà không cần người đi ghi thủ công.
-    \item \textbf{Tích hợp Trí tuệ Nhân tạo (AI)}: Ứng dụng mô hình học máy (Machine Learning) để dự báo nhu cầu thuê phòng theo mùa vụ, gợi ý mức giá thuê tối ưu và hỗ trợ Chatbot thông minh giải đáp thắc mắc cho người thuê trọ 24/7.
-    \item \textbf{Mở rộng cổng thanh toán}: Hoàn thiện luồng đối soát tự động (Webhook / IPN) với các cổng trung gian thanh toán trực tuyến như VNPay, MoMo và chuyển đổi số hợp đồng điện tử có ký số pháp lý.
+    \item \textbf{Tích hợp AI OCR và IoT}: Hỗ trợ chụp ảnh công tơ để điền chỉ số tự động hoặc đọc dữ liệu từ công tơ điện thông minh theo thời gian thực.
+    \item \textbf{Xuất hóa đơn và hợp đồng điện tử PDF}: Cho phép xuất trực tiếp biên lai thu tiền, báo cáo doanh thu ra định dạng PDF/Excel và hỗ trợ ký hợp đồng thuê trọ điện tử.
+    \item \textbf{Trợ lý thông minh (AI Analytics)}: Phân tích lịch sử doanh thu 12 tháng để dự báo tỷ lệ lấp đầy, cảnh báo phòng có nguy cơ trống và gợi ý giá thuê tối ưu.
 \end{itemize}
 
 \newpage
@@ -615,22 +833,31 @@ Khi người dùng bấm nút \textbf{"Bảo trì / Đưa vào sử dụng"}, h�
 \addcontentsline{toc}{chapter}{Tài Liệu Tham Khảo}
 
 \bibitem{android_compose}
-Google LLC, \emph{Jetpack Compose Documentation}, Android Developers Portal, 2024. [Trực tuyến]. Địa chỉ: \url{https://developer.android.com/jetpack/compose}
+Google LLC, \emph{Jetpack Compose Documentation}, Android Developers Portal, 2025. [Trực tuyến]. Địa chỉ: \url{https://developer.android.com/jetpack/compose}
 
 \bibitem{material3}
-Google LLC, \emph{Material Design 3 Guidelines (Material You)}, Material.io, 2024. [Trực tuyến]. Địa chỉ: \url{https://m3.material.io/}
+Google LLC, \emph{Material Design 3 Guidelines (Material You)}, Material.io, 2025. [Trực tuyến]. Địa chỉ: \url{https://m3.material.io/}
+
+\bibitem{android_room}
+Google LLC, \emph{Save data in a local database using Room}, Android Developers Portal, 2025. [Trực tuyến]. Địa chỉ: \url{https://developer.android.com/training/data-storage/room}
+
+\bibitem{android_workmanager}
+Google LLC, \emph{Schedule tasks with WorkManager}, Android Developers Portal, 2025. [Trực tuyến]. Địa chỉ: \url{https://developer.android.com/topic/libraries/architecture/workmanager}
+
+\bibitem{react_docs}
+Meta Platforms, \emph{React Official Documentation (v19) \& TypeScript Handbook}, 2025. [Trực tuyến]. Địa chỉ: \url{https://react.dev/}
 
 \bibitem{spring_boot}
-VMware Tanzu, \emph{Spring Boot Reference Documentation (v3.x)}, Spring.io, 2024. [Trực tuyến]. Địa chỉ: \url{https://docs.spring.io/spring-boot/docs/current/reference/html/}
+Broadcom / VMware Tanzu, \emph{Spring Boot Reference Documentation}, Spring.io, 2025. [Trực tuyến]. Địa chỉ: \url{https://docs.spring.io/spring-boot/}
 
 \bibitem{vietqr_standard}
 Công ty Cổ phần Thanh toán Quốc gia Việt Nam (NAPAS), \emph{Tiêu chuẩn cơ sở về nhận diện thanh toán qua mã phản hồi nhanh (VietQR)}, 2021.
 
-\bibitem{clean_architecture}
-R. C. Martin, \emph{Clean Architecture: A Craftsman's Guide to Software Structure and Design}, Prentice Hall, 2017.
+\bibitem{vnpay_momo_docs}
+VNPAY \& MoMo Developers, \emph{Tài liệu tích hợp cổng thanh toán trực tuyến và IPN Sandbox}, 2025. [Trực tuyến]. Địa chỉ: \url{https://sandbox.vnpayment.vn/apis/}
 
 \bibitem{kotlin_coroutines}
-JetBrains, \emph{Kotlin Coroutines and Asynchronous Programming Documentation}, Kotlinlang.org, 2024. [Trực tuyến]. Địa chỉ: \url{https://kotlinlang.org/docs/coroutines-overview.html}
+JetBrains, \emph{Kotlin Coroutines and Flow Documentation}, Kotlinlang.org, 2025. [Trực tuyến]. Địa chỉ: \url{https://kotlinlang.org/docs/coroutines-overview.html}
 
 \bibitem{rfc7519_jwt}
 M. Jones, J. Bradley, N. Sakimura, \emph{JSON Web Token (JWT)}, IETF RFC 7519, 2015.
