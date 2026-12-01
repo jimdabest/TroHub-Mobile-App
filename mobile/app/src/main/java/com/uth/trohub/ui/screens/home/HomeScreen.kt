@@ -11,6 +11,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.TrendingUp
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -40,10 +41,16 @@ fun HomeScreen(
     onOpenTenants: () -> Unit = {},
     onOpenMeterReading: () -> Unit = {},
     onOpenRevenueReport: () -> Unit = {},
-    onOpenInvoices: () -> Unit = {}
+    onOpenInvoices: () -> Unit = {},
+    onOpenSettings: () -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    val isOnline by com.uth.trohub.data.sync.NetworkMonitor.isOnlineState.collectAsState()
     var showCreatePropertyDialog by remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) {
+        viewModel.loadData()
+    }
 
     val formatter = NumberFormat.getCurrencyInstance(Locale("vi", "VN"))
     val formattedExpected = try {
@@ -80,6 +87,36 @@ fun HomeScreen(
             )
         }
 
+        // Banner chế độ ngoại tuyến
+        if (!isOnline) {
+            item {
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = androidx.compose.ui.graphics.Color(0xFFFFF3CD)),
+                    shape = RoundedCornerShape(10.dp),
+                    border = BorderStroke(1.dp, androidx.compose.ui.graphics.Color(0xFFFFEEBA))
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.CloudOff,
+                            contentDescription = null,
+                            tint = androidx.compose.ui.graphics.Color(0xFF856404),
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Text(
+                            text = "Chế độ ngoại tuyến • Đang hiển thị bản lưu gần nhất",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = androidx.compose.ui.graphics.Color(0xFF856404)
+                        )
+                    }
+                }
+            }
+        }
+
         // Lỗi nếu có
         if (uiState.errorMessage != null) {
             item {
@@ -105,49 +142,65 @@ fun HomeScreen(
             }
         }
 
-        // 2. Banner quản lý thu tiền phòng
+        if (uiState.isLoading && uiState.activeProperty == null) {
+            item { com.uth.trohub.ui.components.SkeletonSummaryCard() }
+            item { com.uth.trohub.ui.components.SkeletonListCard() }
+            item { com.uth.trohub.ui.components.SkeletonSummaryCard() }
+        } else {
+            // 2. Banner quản lý thu tiền phòng
+            item {
+                PaymentBanner(
+                    activeContractsCount = uiState.activeContracts.size,
+                    formattedExpectedRevenue = formattedExpected,
+                    onOpenInvoices = onOpenInvoices
+                )
+            }
+
+            // 3. Thẻ thống kê nhanh tình trạng phòng
+            item {
+                RoomOverviewCards(
+                    occupied = uiState.occupiedRooms,
+                    total = uiState.totalRooms,
+                    rate = uiState.occupancyRate,
+                    available = uiState.availableRooms
+                )
+            }
+
+            // 4. Các phím tắt chức năng cốt lõi
+            item {
+                CoreFunctionShortcuts(
+                    onOpenRooms = onOpenRooms,
+                    onOpenTenants = onOpenTenants,
+                    onOpenMeterReading = onOpenMeterReading,
+                    onOpenInvoices = onOpenInvoices,
+                    onOpenSettings = onOpenSettings
+                )
+            }
+
+            // 5. Thẻ tóm tắt tài chính & Tiền cọc
+            item {
+                FinancialSummaryCard(
+                    totalExpectedRevenue = formattedExpected,
+                    roomRentPart = formattedRent,
+                    utilitiesPart = formattedUtilities,
+                    totalDeposit = try { formatter.format(uiState.totalDeposit) } catch (_: Exception) { "${uiState.totalDeposit} đ" },
+                    occupancyRate = uiState.occupancyRate,
+                    activeCount = uiState.activeContracts.size,
+                    onOpenReport = onOpenRevenueReport
+                )
+            }
+        }
+
+        // 6. Thẻ Biểu Giá Dịch Vụ Áp Dụng (Trực quan & Thay đổi nhanh)
         item {
-            PaymentBanner(
-                activeContractsCount = uiState.activeContracts.size,
-                formattedExpectedRevenue = formattedExpected,
-                onOpenInvoices = onOpenInvoices
+            HomeServicePricesCard(
+                services = uiState.servicePrices,
+                formatter = formatter,
+                onOpenSettings = onOpenSettings
             )
         }
 
-        // 3. Thẻ thống kê nhanh tình trạng phòng
-        item {
-            RoomOverviewCards(
-                occupied = uiState.occupiedRooms,
-                total = uiState.totalRooms,
-                rate = uiState.occupancyRate,
-                available = uiState.availableRooms
-            )
-        }
-
-        // 4. Bốn phím tắt chức năng cốt lõi
-        item {
-            CoreFunctionShortcuts(
-                onOpenRooms = onOpenRooms,
-                onOpenTenants = onOpenTenants,
-                onOpenMeterReading = onOpenMeterReading,
-                onOpenInvoices = onOpenInvoices
-            )
-        }
-
-        // 5. Thẻ tóm tắt tài chính & Tiền cọc
-        item {
-            FinancialSummaryCard(
-                totalExpectedRevenue = formattedExpected,
-                roomRentPart = formattedRent,
-                utilitiesPart = formattedUtilities,
-                totalDeposit = try { formatter.format(uiState.totalDeposit) } catch (_: Exception) { "${uiState.totalDeposit} đ" },
-                occupancyRate = uiState.occupancyRate,
-                activeCount = uiState.activeContracts.size,
-                onOpenReport = onOpenRevenueReport
-            )
-        }
-
-        // 6. Danh sách hợp đồng đang hiệu lực
+        // 7. Danh sách hợp đồng đang hiệu lực
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
@@ -419,7 +472,8 @@ private fun CoreFunctionShortcuts(
     onOpenRooms: () -> Unit,
     onOpenTenants: () -> Unit,
     onOpenMeterReading: () -> Unit,
-    onOpenInvoices: () -> Unit
+    onOpenInvoices: () -> Unit,
+    onOpenSettings: () -> Unit
 ) {
     Card(
         colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
@@ -437,13 +491,129 @@ private fun CoreFunctionShortcuts(
             )
             Spacer(Modifier.height(14.dp))
             Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 ShortcutItem(Icons.Default.BedroomParent, "Phòng trọ", onOpenRooms)
                 ShortcutItem(Icons.Default.People, "Khách thuê", onOpenTenants)
                 ShortcutItem(Icons.Default.Bolt, "Ghi điện nước", onOpenMeterReading)
                 ShortcutItem(Icons.Default.ReceiptLong, "Hóa đơn", onOpenInvoices)
+                ShortcutItem(Icons.Default.Tune, "Biểu giá", onOpenSettings)
+            }
+        }
+    }
+}
+
+@Composable
+private fun HomeServicePricesCard(
+    services: List<com.uth.trohub.data.model.ServicePriceResponse>,
+    formatter: NumberFormat,
+    onOpenSettings: () -> Unit
+) {
+    Card(
+        colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
+        shape = RoundedCornerShape(16.dp),
+        border = BorderStroke(1.dp, BorderSubtle),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(Modifier.padding(16.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = "Biểu Giá Dịch Vụ",
+                            color = TextPrimary,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 14.sp
+                        )
+                        if (services.isNotEmpty()) {
+                            Spacer(Modifier.width(6.dp))
+                            StatusChip(
+                                text = "${services.size} phí",
+                                backgroundColor = LightMint,
+                                textColor = PrimaryGreen
+                            )
+                        }
+                    }
+                }
+
+                TextButton(
+                    onClick = onOpenSettings,
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
+                ) {
+                    Text("Cài đặt & Sửa", color = PrimaryGreen, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                    Spacer(Modifier.width(2.dp))
+                    Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, tint = PrimaryGreen, modifier = Modifier.size(14.dp))
+                }
+            }
+
+            Spacer(Modifier.height(10.dp))
+
+            if (services.isEmpty()) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(BackgroundGray, RoundedCornerShape(10.dp))
+                        .clickable(onClick = onOpenSettings)
+                        .padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("🏷️", fontSize = 22.sp)
+                    Spacer(Modifier.width(10.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text("Chưa thiết lập biểu giá dịch vụ", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = TextPrimary)
+                        Text("Bấm vào đây để cài đặt đơn giá điện, nước, wifi...", fontSize = 11.sp, color = TextSecondary)
+                    }
+                    Icon(Icons.AutoMirrored.Filled.ArrowForward, null, tint = PrimaryGreen, modifier = Modifier.size(16.dp))
+                }
+            } else {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    services.forEach { service ->
+                        val formatted = try { formatter.format(service.unitPrice) } catch (_: Exception) { "${service.unitPrice} đ" }
+                        val (emoji, bg) = when (service.type) {
+                            "ELECTRIC" -> Pair("⚡", WarningBg)
+                            "WATER" -> Pair("💧", LightBlue)
+                            "PER_PERSON" -> Pair("👥", LightMint)
+                            else -> Pair("🏷️", LightMint)
+                        }
+
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = bg.copy(alpha = 0.55f),
+                            border = BorderStroke(1.dp, BorderSubtle),
+                            onClick = onOpenSettings
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(emoji, fontSize = 16.sp)
+                                Spacer(Modifier.width(8.dp))
+                                Column {
+                                    Text(service.name, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = TextPrimary)
+                                    Text(
+                                        text = "$formatted / ${service.unit ?: "kỳ"}",
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = PrimaryGreen
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
             }
         }
     }

@@ -7,6 +7,7 @@ import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.GET
 import retrofit2.http.POST
+import retrofit2.http.PUT
 import retrofit2.http.Path
 import retrofit2.http.Query
 
@@ -14,6 +15,12 @@ interface MeterReadingApiService {
 
     @POST("properties/{propertyId}/meter-readings")
     suspend fun create(
+        @Path("propertyId") propertyId: String,
+        @Body request: MeterReadingRequest
+    ): Response<ApiResponse<MeterReadingResponse>>
+
+    @PUT("properties/{propertyId}/meter-readings")
+    suspend fun update(
         @Path("propertyId") propertyId: String,
         @Body request: MeterReadingRequest
     ): Response<ApiResponse<MeterReadingResponse>>

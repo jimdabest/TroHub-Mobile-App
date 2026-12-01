@@ -13,6 +13,7 @@ import me.ihqqq.trohub.enums.IpnResult;
 import me.ihqqq.trohub.enums.PaymentProvider;
 import me.ihqqq.trohub.exception.ErrorCode;
 import me.ihqqq.trohub.exception.AppException;
+import me.ihqqq.trohub.util.ClientIpUtils;
 import me.ihqqq.trohub.util.VnPayUtils;
 import org.springframework.stereotype.Service;
 
@@ -43,17 +44,30 @@ public class VnPayService {
 
     public OnlinePaymentResponse createPaymentUrl(UUID propertyId, UUID invoiceId,
                                                   OnlinePaymentRequest request, String clientIp) {
+        return createPaymentUrl(propertyId, invoiceId, request, clientIp, null);
+    }
+
+    public OnlinePaymentResponse createPaymentUrl(UUID propertyId, UUID invoiceId,
+                                                  OnlinePaymentRequest request, String clientIp,
+                                                  String requestBaseUrl) {
         accessService.requireMember(propertyId);
-        return buildPaymentUrl(propertyId, invoiceId, request, clientIp);
+        return buildPaymentUrl(propertyId, invoiceId, request, clientIp, requestBaseUrl);
     }
 
     public OnlinePaymentResponse createPaymentUrlForTenant(UUID propertyId, UUID invoiceId,
                                                            OnlinePaymentRequest request, String clientIp) {
-        return buildPaymentUrl(propertyId, invoiceId, request, clientIp);
+        return createPaymentUrlForTenant(propertyId, invoiceId, request, clientIp, null);
+    }
+
+    public OnlinePaymentResponse createPaymentUrlForTenant(UUID propertyId, UUID invoiceId,
+                                                           OnlinePaymentRequest request, String clientIp,
+                                                           String requestBaseUrl) {
+        return buildPaymentUrl(propertyId, invoiceId, request, clientIp, requestBaseUrl);
     }
 
     private OnlinePaymentResponse buildPaymentUrl(UUID propertyId, UUID invoiceId,
-                                                  OnlinePaymentRequest request, String clientIp) {
+                                                  OnlinePaymentRequest request, String clientIp,
+                                                  String requestBaseUrl) {
         if (!props.isConfigured()) {
             throw new AppException(ErrorCode.PAYMENT_GATEWAY_NOT_CONFIGURED);
         }
@@ -77,10 +91,7 @@ public class VnPayService {
                 + pending.roomCode().replaceAll("[^A-Za-z0-9 ]", ""));
         fields.put("vnp_OrderType", "other");
         fields.put("vnp_Locale", "vn");
-        String returnUrl = props.returnUrl();
-        if (returnUrl != null && returnUrl.contains("192.168.2.167")) {
-            returnUrl = returnUrl.replace("192.168.2.167", "192.168.2.168");
-        }
+        String returnUrl = ClientIpUtils.resolveReturnUrl(props.returnUrl(), requestBaseUrl, "/payments/vnpay/return");
         fields.put("vnp_ReturnUrl", returnUrl);
         fields.put("vnp_IpAddr", clientIp);
         fields.put("vnp_CreateDate", now.format(VNP_DATE));

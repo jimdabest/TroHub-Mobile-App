@@ -23,6 +23,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.uth.trohub.data.model.PropertyResponse
 import com.uth.trohub.data.model.ServicePriceResponse
@@ -45,6 +48,21 @@ fun InvoiceListScreen(
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val formatter = NumberFormat.getCurrencyInstance(Locale("vi", "VN"))
+    val lifecycleOwner = LocalLifecycleOwner.current
+
+    // Tự động nạp lại hóa đơn & chỉ số điện nước mỗi khi vào tab Hóa đơn hoặc quay lại màn hình
+    LaunchedEffect(Unit) {
+        viewModel.loadData(force = true)
+    }
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                viewModel.loadData(force = true)
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
 
     // Quản lý trạng thái mở Chi tiết hóa đơn
     var selectedInvoiceForDetail by remember { mutableStateOf<InvoiceItemUiModel?>(null) }
@@ -57,9 +75,18 @@ fun InvoiceListScreen(
 
     // Nếu đang xem chi tiết hóa đơn, hiển thị InvoiceDetailScreen
     if (selectedInvoiceForDetail != null) {
-        val targetId = selectedInvoiceForDetail!!.realInvoiceId ?: selectedInvoiceForDetail!!.id
+        val activeInvoice = uiState.invoices.find {
+            it.id == selectedInvoiceForDetail!!.id ||
+                (selectedInvoiceForDetail!!.roomId != null && it.roomId == selectedInvoiceForDetail!!.roomId && it.realInvoiceId != null)
+        } ?: selectedInvoiceForDetail!!
+        val targetId = activeInvoice.realInvoiceId ?: activeInvoice.id
+        LaunchedEffect(activeInvoice.realInvoiceId) {
+            if (activeInvoice.realInvoiceId != null && uiState.selectedInvoiceDetail?.id != activeInvoice.realInvoiceId) {
+                viewModel.loadInvoiceDetail(activeInvoice.id)
+            }
+        }
         InvoiceDetailScreen(
-            invoice = selectedInvoiceForDetail!!,
+            invoice = activeInvoice,
             backendDetail = uiState.selectedInvoiceDetail,
             payments = uiState.selectedInvoicePayments,
             bankName = uiState.bankName,
@@ -71,7 +98,12 @@ fun InvoiceListScreen(
             },
             onConfirmPayment = { invoiceId ->
                 viewModel.confirmPayment(invoiceId)
-                selectedInvoiceForDetail = selectedInvoiceForDetail?.copy(isPaid = true)
+                selectedInvoiceForDetail = activeInvoice.copy(isPaid = true)
+            },
+            onGenerateInvoice = activeInvoice.roomId?.let { rId ->
+                {
+                    viewModel.generateInvoices(roomIds = listOf(rId))
+                }
             },
             onAddItem = { desc, qty, price ->
                 viewModel.addInvoiceItem(targetId, desc, qty, price)
@@ -142,35 +174,67 @@ fun InvoiceListScreen(
                 )
             }
 
-            // 2. Thẻ Tóm tắt Thu Chi trong kỳ
+            // 2. Thẻ Tóm tắt Thu Chi trong kỳ (dùng Skeleton nếu đang tải và chưa có dữ liệu)
             item {
-                InvoiceSummaryCard(
-                    totalExpected = uiState.totalExpectedRevenue,
-                    totalCollected = uiState.totalCollectedRevenue,
-                    paidCount = uiState.paidCount,
-                    totalCount = uiState.invoices.size,
-                    formatter = formatter
-                )
+                if (uiState.isLoading && uiState.invoices.isEmpty()) {
+                    com.uth.trohub.ui.components.SkeletonSummaryCard()
+                } else {
+                    InvoiceSummaryCard(
+                        totalExpected = uiState.totalExpectedRevenue,
+                        totalCollected = uiState.totalCollectedRevenue,
+                        paidCount = uiState.paidCount,
+                        totalCount = uiState.invoices.size,
+                        formatter = formatter
+                    )
+                }
             }
 
             // 3. Bộ lọc trạng thái (Status Chips)
-            item {
-                Row(
-                    modifier = Modifier.horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    val filters = listOf(
-                        Triple("ALL", "Tất cả (${uiState.invoices.size})", uiState.statusFilter == "ALL"),
-                        Triple("UNPAID", "Chờ thanh toán (${uiState.invoices.size - uiState.paidCount})", uiState.statusFilter == "UNPAID"),
-                        Triple("PAID", "Đã thu tiền (${uiState.paidCount})", uiState.statusFilter == "PAID")
-                    )
-                    filters.forEach { (key, label, isSelected) ->
-                        StatusChip(
-                            text = label,
-                            backgroundColor = if (isSelected) PrimaryGreen else White,
-                            textColor = if (isSelected) White else TextSecondary,
-                            modifier = Modifier.clickable { viewModel.setStatusFilter(key) }
+            if (!uiState.isLoading || uiState.invoices.isNotEmpty()) {
+                item {
+                    Row(
+                        modifier = Modifier.horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        val filters = listOf(
+                            Triple("ALL", "Tất cả (${uiState.invoices.size})", uiState.statusFilter == "ALL"),
+                            Triple("UNPAID", "Chờ thanh toán (${uiState.invoices.size - uiState.paidCount})", uiState.statusFilter == "UNPAID"),
+                            Triple("PAID", "Đã thu tiền (${uiState.paidCount})", uiState.statusFilter == "PAID")
                         )
+                        filters.forEach { (key, label, isSelected) ->
+                            StatusChip(
+                                text = label,
+                                backgroundColor = if (isSelected) PrimaryGreen else White,
+                                textColor = if (isSelected) White else TextSecondary,
+                                modifier = Modifier.clickable { viewModel.setStatusFilter(key) }
+                            )
+                        }
+                    }
+                }
+            }
+
+            // Thông báo thành công nếu có
+            if (uiState.successMessage != null) {
+                item {
+                    Card(
+                        colors = CardDefaults.cardColors(containerColor = LightMint),
+                        shape = RoundedCornerShape(10.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(12.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = uiState.successMessage ?: "",
+                                color = PrimaryGreen,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Medium,
+                                modifier = Modifier.weight(1f)
+                            )
+                            TextButton(onClick = { viewModel.clearMessages() }) {
+                                Text("Đóng", color = PrimaryGreen, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                            }
+                        }
                     }
                 }
             }
@@ -234,7 +298,12 @@ fun InvoiceListScreen(
                             selectedInvoiceForDetail = invoice
                             viewModel.loadInvoiceDetail(invoice.id)
                         },
-                        onQuickPay = { viewModel.confirmPayment(invoice.id) }
+                        onQuickPay = { viewModel.confirmPayment(invoice.id) },
+                        onGenerateRoomInvoice = {
+                            invoice.roomId?.let { rId ->
+                                viewModel.generateInvoices(roomIds = listOf(rId))
+                            }
+                        }
                     )
                 }
             }
@@ -466,8 +535,10 @@ private fun InvoiceRoomCard(
     invoice: InvoiceItemUiModel,
     formatter: NumberFormat,
     onClick: () -> Unit,
-    onQuickPay: () -> Unit
+    onQuickPay: () -> Unit,
+    onGenerateRoomInvoice: () -> Unit = {}
 ) {
+    val isPendingInvoice = invoice.realInvoiceId == null
     val formattedTotal = try {
         formatter.format(invoice.totalAmount)
     } catch (_: Exception) {
@@ -508,16 +579,28 @@ private fun InvoiceRoomCard(
                         text = if (invoice.totalBackendAmount != null) {
                             "Tổng cần thu: ${formatter.format(invoice.totalAmount)} • ${invoice.period}"
                         } else {
-                            "Tiền phòng: ${formatter.format(invoice.roomRent)} • Điện: ${invoice.electricUsage.toInt()} kWh"
+                            "Dự kiến • Điện: ${invoice.electricUsage.toInt()} kWh • Nước: ${invoice.waterUsage.toInt()} m³"
                         },
                         fontSize = 12.sp,
                         color = TextSecondary
                     )
                 }
                 StatusChip(
-                    text = if (invoice.isPaid) "✓ Đã thu" else "Chưa thu",
-                    backgroundColor = if (invoice.isPaid) LightMint else AlertBackground,
-                    textColor = if (invoice.isPaid) PrimaryGreen else AlertRed
+                    text = when {
+                        invoice.isPaid -> "✓ Đã thu"
+                        isPendingInvoice -> "Chưa lập HĐ"
+                        else -> "Chưa thu"
+                    },
+                    backgroundColor = when {
+                        invoice.isPaid -> LightMint
+                        isPendingInvoice -> androidx.compose.ui.graphics.Color(0xFFFEF3C7)
+                        else -> AlertBackground
+                    },
+                    textColor = when {
+                        invoice.isPaid -> PrimaryGreen
+                        isPendingInvoice -> androidx.compose.ui.graphics.Color(0xFFB45309)
+                        else -> AlertRed
+                    }
                 )
             }
 
@@ -531,12 +614,22 @@ private fun InvoiceRoomCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column {
-                    Text("Tổng cần thu", fontSize = 11.sp, color = TextSecondary)
+                    Text(if (isPendingInvoice) "Tạm tính" else "Tổng cần thu", fontSize = 11.sp, color = TextSecondary)
                     Text(formattedTotal, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = PrimaryGreen)
                 }
 
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (!invoice.isPaid) {
+                    if (isPendingInvoice) {
+                        OutlinedButton(
+                            onClick = onGenerateRoomInvoice,
+                            shape = RoundedCornerShape(6.dp),
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                            modifier = Modifier.height(32.dp)
+                        ) {
+                            Text("Lập HĐ", fontSize = 11.sp, color = PrimaryGreen)
+                        }
+                        Spacer(Modifier.width(8.dp))
+                    } else if (!invoice.isPaid) {
                         OutlinedButton(
                             onClick = onQuickPay,
                             shape = RoundedCornerShape(6.dp),

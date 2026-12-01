@@ -1,5 +1,6 @@
 package com.uth.trohub.ui.screens.settings
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -24,6 +25,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -118,6 +120,11 @@ fun SettingsScreen(
             }
         }
 
+        if (uiState.isLoading && uiState.userProfile == null && uiState.activeProperty == null) {
+            com.uth.trohub.ui.components.SkeletonListCard()
+            com.uth.trohub.ui.components.SkeletonSummaryCard()
+            com.uth.trohub.ui.components.SkeletonListCard()
+        } else {
         // --- Mục 0: Thông tin tài khoản người dùng ---
         Card(
             colors = CardDefaults.cardColors(containerColor = White),
@@ -261,37 +268,92 @@ fun SettingsScreen(
         // --- Mục 3: Biểu giá & Dịch vụ của nhà trọ ---
         Card(
             colors = CardDefaults.cardColors(containerColor = White),
-            shape = RoundedCornerShape(12.dp),
+            shape = RoundedCornerShape(16.dp),
+            border = BorderStroke(1.dp, BorderSubtle),
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(Modifier.padding(16.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Bảng giá dịch vụ", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
-                    Spacer(Modifier.weight(1f))
-                    TextButton(onClick = { showAddServiceDialog = true }) {
-                        Icon(Icons.Default.Add, null, modifier = Modifier.size(16.dp), tint = PrimaryGreen)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            text = "Bảng Giá Dịch Vụ Áp Dụng",
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = TextPrimary
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            if (uiState.servicePrices.isNotEmpty()) {
+                                StatusChip(
+                                    text = "${uiState.servicePrices.size} dịch vụ",
+                                    backgroundColor = LightMint,
+                                    textColor = PrimaryGreen
+                                )
+                                Spacer(Modifier.width(6.dp))
+                            }
+                            Text(
+                                text = "Tự động tính vào hóa đơn",
+                                fontSize = 11.sp,
+                                color = TextSecondary
+                            )
+                        }
+                    }
+
+                    Button(
+                        onClick = { showAddServiceDialog = true },
+                        shape = RoundedCornerShape(10.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = PrimaryGreen),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                        modifier = Modifier.height(36.dp)
+                    ) {
+                        Icon(Icons.Default.Add, null, modifier = Modifier.size(16.dp), tint = White)
                         Spacer(Modifier.width(4.dp))
-                        Text("Thêm", color = PrimaryGreen, fontSize = 12.sp)
+                        Text("Thêm", color = White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                     }
                 }
 
+                Spacer(Modifier.height(14.dp))
+
                 if (uiState.servicePrices.isEmpty()) {
-                    Text(
-                        text = "Chưa có biểu giá dịch vụ nào cho nhà trọ này. Nhấn 'Thêm' để tạo.",
-                        fontSize = 12.sp,
-                        color = TextSecondary,
-                        modifier = Modifier.padding(vertical = 8.dp)
-                    )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(BackgroundGray, RoundedCornerShape(12.dp))
+                            .padding(20.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text("🏷️", fontSize = 28.sp)
+                            Spacer(Modifier.height(6.dp))
+                            Text(
+                                text = "Chưa có biểu giá dịch vụ nào cho nhà trọ này",
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = TextPrimary
+                            )
+                            Text(
+                                text = "Nhấn nút '+ Thêm' phía trên để cài đặt đơn giá điện, nước, wifi...",
+                                fontSize = 11.sp,
+                                color = TextSecondary,
+                                textAlign = TextAlign.Center
+                            )
+                        }
+                    }
                 } else {
                     val formatter = NumberFormat.getCurrencyInstance(Locale("vi", "VN"))
-                    uiState.servicePrices.forEach { service ->
-                        ServicePriceRow(
-                            service = service,
-                            formatter = formatter,
-                            onEdit = { editingServicePrice = service },
-                            onDelete = { deletingServicePrice = service }
-                        )
-                        Spacer(Modifier.height(8.dp))
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        uiState.servicePrices.forEach { service ->
+                            ServicePriceRow(
+                                service = service,
+                                formatter = formatter,
+                                onEdit = { editingServicePrice = service },
+                                onDelete = { deletingServicePrice = service }
+                            )
+                        }
                     }
                 }
             }
@@ -339,6 +401,7 @@ fun SettingsScreen(
                     StatusChip("Đang kết nối", LightMint, PrimaryGreen)
                 }
             }
+        }
         }
 
         // --- Nút Đăng Xuất ---
@@ -504,41 +567,106 @@ private fun ServicePriceRow(
         "${service.unitPrice} đ"
     }
 
-    val (typeLabel, typeColor) = when (service.type) {
-        "ELECTRIC" -> Pair("⚡ Điện công tơ", PrimaryGreen)
-        "WATER" -> Pair("💧 Nước đồng hồ", PrimaryGreen)
-        "PER_PERSON" -> Pair("👥 Theo đầu người", PrimaryGreen)
-        "FIXED" -> Pair("🏷️ Cố định phòng", PrimaryGreen)
-        else -> Pair(service.type, PrimaryGreen)
+    val (typeEmoji, typeLabel, iconBg, iconTint) = when (service.type) {
+        "ELECTRIC" -> listOf("⚡", "Điện công tơ", WarningBg, WarningAmber)
+        "WATER" -> listOf("💧", "Nước đồng hồ", LightBlue, AccentBlue)
+        "PER_PERSON" -> listOf("👥", "Theo đầu người", LightMint, PrimaryGreen)
+        "FIXED" -> listOf("🏷️", "Cố định phòng", LightMint, PrimaryGreen)
+        else -> listOf("✨", service.type, LightMint, PrimaryGreen)
     }
 
-    Row(
+    Card(
+        colors = CardDefaults.cardColors(containerColor = White),
+        shape = RoundedCornerShape(12.dp),
+        border = BorderStroke(1.dp, BorderSubtle),
         modifier = Modifier
             .fillMaxWidth()
-            .background(LightMint.copy(alpha = 0.5f), RoundedCornerShape(8.dp))
-            .padding(10.dp),
-        verticalAlignment = Alignment.CenterVertically
+            .clickable(onClick = onEdit)
     ) {
-        Column(Modifier.weight(1f)) {
-            Text(service.name, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = TextPrimary)
-            Text(
-                text = "$formattedPrice / ${service.unit ?: "kỳ"}",
-                fontSize = 12.sp,
-                color = PrimaryGreen,
-                fontWeight = FontWeight.Bold
-            )
-        }
-        StatusChip(
-            text = typeLabel,
-            backgroundColor = White,
-            textColor = typeColor
-        )
-        Spacer(Modifier.width(4.dp))
-        IconButton(onClick = onEdit, modifier = Modifier.size(30.dp)) {
-            Icon(Icons.Default.Edit, contentDescription = "Sửa dịch vụ", tint = PrimaryGreen, modifier = Modifier.size(16.dp))
-        }
-        IconButton(onClick = onDelete, modifier = Modifier.size(30.dp)) {
-            Icon(Icons.Default.DeleteOutline, contentDescription = "Xóa dịch vụ", tint = AlertRed, modifier = Modifier.size(16.dp))
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(46.dp)
+                    .background(iconBg as androidx.compose.ui.graphics.Color, RoundedCornerShape(12.dp)),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(typeEmoji as String, fontSize = 22.sp)
+            }
+
+            Spacer(Modifier.width(12.dp))
+
+            Column(Modifier.weight(1f)) {
+                Text(
+                    text = service.name,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = TextPrimary
+                )
+                Spacer(Modifier.height(2.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = formattedPrice,
+                        fontSize = 14.sp,
+                        color = PrimaryGreen,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = " / ${service.unit ?: "kỳ"}",
+                        fontSize = 12.sp,
+                        color = TextSecondary
+                    )
+                }
+                Spacer(Modifier.height(4.dp))
+                StatusChip(
+                    text = "${typeEmoji} ${typeLabel}",
+                    backgroundColor = (iconBg as androidx.compose.ui.graphics.Color).copy(alpha = 0.65f),
+                    textColor = iconTint as androidx.compose.ui.graphics.Color
+                )
+            }
+
+            Spacer(Modifier.width(8.dp))
+
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Surface(
+                    onClick = onEdit,
+                    shape = RoundedCornerShape(8.dp),
+                    color = LightMint,
+                    modifier = Modifier.size(38.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            Icons.Default.Edit,
+                            contentDescription = "Sửa",
+                            tint = PrimaryGreen,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                }
+
+                Surface(
+                    onClick = onDelete,
+                    shape = RoundedCornerShape(8.dp),
+                    color = AlertBackground,
+                    modifier = Modifier.size(38.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            Icons.Default.DeleteOutline,
+                            contentDescription = "Xóa",
+                            tint = AlertRed,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                }
+            }
         }
     }
 }

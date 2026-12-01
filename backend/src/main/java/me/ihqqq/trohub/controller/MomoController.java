@@ -12,6 +12,7 @@ import me.ihqqq.trohub.dto.response.ApiResponse;
 import me.ihqqq.trohub.dto.response.OnlinePaymentResponse;
 import me.ihqqq.trohub.enums.IpnResult;
 import me.ihqqq.trohub.service.MomoService;
+import me.ihqqq.trohub.util.ClientIpUtils;
 import me.ihqqq.trohub.util.PaymentResultPage;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -32,8 +33,10 @@ public class MomoController {
 
     @PostMapping("/properties/{propertyId}/invoices/{invoiceId}/momo/create-url")
     ApiResponse<OnlinePaymentResponse> createUrl(@PathVariable UUID propertyId, @PathVariable UUID invoiceId,
-                                                 @RequestBody(required = false) OnlinePaymentRequest request) {
-        return ApiResponse.ok(momoService.createPaymentUrl(propertyId, invoiceId, request));
+                                                 @RequestBody(required = false) OnlinePaymentRequest request,
+                                                 HttpServletRequest http) {
+        return ApiResponse.ok(momoService.createPaymentUrl(
+                propertyId, invoiceId, request, ClientIpUtils.resolveBaseUrl(http)));
     }
 
     @PostMapping(value = "/payments/momo/ipn", consumes = MediaType.APPLICATION_JSON_VALUE)

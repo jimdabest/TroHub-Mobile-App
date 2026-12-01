@@ -68,12 +68,15 @@ public class TenantPortalController {
     ApiResponse<OnlinePaymentResponse> payWithVnPay(@PathVariable UUID invoiceId,
                                                     @RequestBody(required = false) OnlinePaymentRequest request,
                                                     HttpServletRequest http) {
-        return ApiResponse.ok(tenantPortalService.payWithVnPay(invoiceId, request, ClientIpUtils.resolve(http)));
+        return ApiResponse.ok(tenantPortalService.payWithVnPay(
+                invoiceId, request, ClientIpUtils.resolve(http), ClientIpUtils.resolveBaseUrl(http)));
     }
 
     @PostMapping("/invoices/{invoiceId}/momo/create-url")
     ApiResponse<OnlinePaymentResponse> payWithMomo(@PathVariable UUID invoiceId,
-                                                   @RequestBody(required = false) OnlinePaymentRequest request) {
-        return ApiResponse.ok(tenantPortalService.payWithMomo(invoiceId, request));
+                                                   @RequestBody(required = false) OnlinePaymentRequest request,
+                                                   HttpServletRequest http) {
+        return ApiResponse.ok(tenantPortalService.payWithMomo(
+                invoiceId, request, ClientIpUtils.resolveBaseUrl(http)));
     }
 }

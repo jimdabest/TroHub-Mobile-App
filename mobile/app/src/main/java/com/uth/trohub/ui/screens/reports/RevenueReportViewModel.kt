@@ -4,8 +4,12 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.uth.trohub.data.local.TokenManager
 import com.uth.trohub.data.model.ContractResponse
+import com.uth.trohub.data.model.InvoiceSummaryResponse
 import com.uth.trohub.data.model.MonthlyRevenueSummary
 import com.uth.trohub.data.network.RetrofitClient
+import com.uth.trohub.data.repository.RepositoryProvider
+import com.uth.trohub.data.repository.toUserFriendlyMessage
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -50,34 +54,75 @@ class RevenueReportViewModel : ViewModel() {
             return
         }
 
-        _uiState.value = _uiState.value.copy(
-            isLoading = true,
-            errorMessage = null,
-            propertyName = propertyName
-        )
-
         viewModelScope.launch {
+            // 1. Nạp tức thì từ Local Cache (< 20ms) tránh hiện 0 ₫
+            val cachedRooms = try { RepositoryProvider.roomRepository.getCachedRooms(propertyId) } catch (_: Exception) { emptyList() }
+            val cachedContracts = try { RepositoryProvider.contractRepository.getCachedContracts(propertyId) } catch (_: Exception) { emptyList() }
+            val cachedInvoices = try { RepositoryProvider.invoiceRepository.getCachedInvoices(propertyId) } catch (_: Exception) { emptyList() }
+
+            val now = LocalDate.now()
+            val cachedMonthly = buildMonthlySummariesFromInvoices(cachedInvoices, now)
+
+            if (cachedRooms.isNotEmpty() || cachedContracts.isNotEmpty() || cachedInvoices.isNotEmpty()) {
+                val cTotal = cachedRooms.size
+                val cOccupied = cachedRooms.count { it.status == "OCCUPIED" }
+                val cRate = if (cTotal > 0) (cOccupied * 100) / cTotal else 0
+                val cMonthly = cachedContracts.sumOf { it.monthlyRent ?: 0.0 }
+                val cDeposit = cachedContracts.sumOf { it.deposit ?: 0.0 }
+                val cPaid = cachedMonthly.sumOf { it.totalPaid }
+                val cGrandTotal = cachedMonthly.sumOf { it.totalRevenue }.takeIf { it > 0 } ?: cMonthly
+
+                _uiState.value = _uiState.value.copy(
+                    isLoading = false,
+                    propertyName = propertyName,
+                    totalMonthlyRevenue = cMonthly,
+                    totalDeposit = cDeposit,
+                    totalRooms = cTotal,
+                    occupiedRooms = cOccupied,
+                    occupancyRate = cRate,
+                    activeContracts = cachedContracts,
+                    monthlyData = cachedMonthly,
+                    grandTotal = cGrandTotal,
+                    grandPaid = cPaid,
+                    grandUnpaid = (cGrandTotal - cPaid).coerceAtLeast(0.0)
+                )
+            } else {
+                _uiState.value = _uiState.value.copy(
+                    isLoading = true,
+                    errorMessage = null,
+                    propertyName = propertyName
+                )
+            }
+
+            // 2. Làm mới song song từ API
             try {
-                // 1. Tải báo cáo doanh thu từ endpoint mới GET /reports/revenue
-                val now = LocalDate.now()
                 val fromStr = now.minusMonths(5).withDayOfMonth(1).toString()
                 val toStr = now.withDayOfMonth(1).toString()
 
-                val reportRes = try {
-                    RetrofitClient.revenueReportApi.revenue(propertyId, from = fromStr, to = toStr)
-                } catch (_: Exception) { null }
+                val reportDeferred = async {
+                    try {
+                        RetrofitClient.revenueReportApi.revenue(propertyId, from = fromStr, to = toStr)
+                    } catch (_: Exception) { null }
+                }
+                val contractDeferred = async { RepositoryProvider.contractRepository.refreshContracts(propertyId) }
+                val roomDeferred = async { RepositoryProvider.roomRepository.refreshRooms(propertyId) }
+                val invoiceDeferred = async {
+                    try { RepositoryProvider.invoiceRepository.refreshInvoices(propertyId, null) } catch (_: Exception) { Result.failure(Exception()) }
+                }
 
-                // 2. Tải hợp đồng và phòng
-                val contractRes = RetrofitClient.contractApi.list(propertyId, "ACTIVE")
-                val roomRes = RetrofitClient.roomApi.list(propertyId)
+                val reportRes = reportDeferred.await()
+                val contractRes = contractDeferred.await()
+                val roomRes = roomDeferred.await()
+                val invoiceRes = invoiceDeferred.await()
 
-                val contracts = if (contractRes.isSuccessful && contractRes.body()?.code == 1000) {
-                    contractRes.body()?.result?.items ?: emptyList()
-                } else emptyList()
-
-                val rooms = if (roomRes.isSuccessful && roomRes.body()?.code == 1000) {
-                    roomRes.body()?.result ?: emptyList()
-                } else emptyList()
+                val contracts = contractRes.getOrNull() ?: cachedContracts
+                val rooms = roomRes.getOrNull() ?: cachedRooms
+                val latestInvoices = invoiceRes.getOrNull() ?: cachedInvoices
+                val fallbackMonthly = buildMonthlySummariesFromInvoices(latestInvoices, now)
+                val countByPeriod = latestInvoices
+                    .filter { it.status != "DRAFT" && it.status != "CANCELLED" }
+                    .groupingBy { normalizeMonthPeriod(it.period) }
+                    .eachCount()
 
                 val total = rooms.size
                 val occupied = rooms.count { it.status == "OCCUPIED" }
@@ -87,9 +132,22 @@ class RevenueReportViewModel : ViewModel() {
 
                 if (reportRes != null && reportRes.isSuccessful && reportRes.body()?.code == 1000) {
                     val reportData = reportRes.body()?.result
-                    val months = reportData?.months ?: emptyList()
-                    val grandTot = reportData?.grandTotal ?: monthlyTotal
-                    val grandP = reportData?.grandPaid ?: 0.0
+                    val rawMonths = reportData?.months ?: emptyList()
+                    val enrichedMonths = if (rawMonths.isNotEmpty()) {
+                        rawMonths.map { item ->
+                            val key = normalizeMonthPeriod(item.period)
+                            item.copy(
+                                invoiceCount = if (item.invoiceCount > 0) item.invoiceCount else (countByPeriod[key] ?: 0)
+                            )
+                        }
+                    } else {
+                        fallbackMonthly
+                    }
+                    val grandTot = reportData?.grandTotal?.takeIf { it > 0.0 }
+                        ?: enrichedMonths.sumOf { it.totalRevenue }.takeIf { it > 0.0 }
+                        ?: monthlyTotal
+                    val grandP = reportData?.grandPaid?.takeIf { it > 0.0 }
+                        ?: enrichedMonths.sumOf { it.totalPaid }
 
                     _uiState.value = _uiState.value.copy(
                         isLoading = false,
@@ -99,12 +157,14 @@ class RevenueReportViewModel : ViewModel() {
                         occupiedRooms = occupied,
                         occupancyRate = rate,
                         activeContracts = contracts,
-                        monthlyData = months,
+                        monthlyData = enrichedMonths,
                         grandTotal = grandTot,
                         grandPaid = grandP,
                         grandUnpaid = (grandTot - grandP).coerceAtLeast(0.0)
                     )
                 } else {
+                    val realPaid = fallbackMonthly.sumOf { it.totalPaid }
+                    val realTotal = fallbackMonthly.sumOf { it.totalRevenue }.takeIf { it > 0 } ?: monthlyTotal
                     _uiState.value = _uiState.value.copy(
                         isLoading = false,
                         totalMonthlyRevenue = monthlyTotal,
@@ -113,18 +173,47 @@ class RevenueReportViewModel : ViewModel() {
                         occupiedRooms = occupied,
                         occupancyRate = rate,
                         activeContracts = contracts,
-                        grandTotal = monthlyTotal,
-                        grandPaid = monthlyTotal * 0.6,
-                        grandUnpaid = monthlyTotal * 0.4
+                        monthlyData = fallbackMonthly,
+                        grandTotal = realTotal,
+                        grandPaid = realPaid,
+                        grandUnpaid = (realTotal - realPaid).coerceAtLeast(0.0)
                     )
                 }
             } catch (e: Exception) {
                 _uiState.value = _uiState.value.copy(
                     isLoading = false,
-                    errorMessage = "Lỗi kết nối: ${e.localizedMessage}"
+                    errorMessage = if (_uiState.value.totalRooms == 0 && _uiState.value.activeContracts.isEmpty()) {
+                        e.toUserFriendlyMessage("Lỗi kết nối báo cáo")
+                    } else null
                 )
             }
         }
+    }
+
+    private fun buildMonthlySummariesFromInvoices(
+        invoices: List<InvoiceSummaryResponse>,
+        referenceDate: LocalDate
+    ): List<MonthlyRevenueSummary> {
+        val validInvoices = invoices.filter { it.status != "DRAFT" && it.status != "CANCELLED" }
+        val grouped = validInvoices.groupBy { normalizeMonthPeriod(it.period) }
+        return (5L downTo 0L).map { offset ->
+            val monthDate = referenceDate.minusMonths(offset).withDayOfMonth(1)
+            val key = monthDate.toString() // "yyyy-MM-01"
+            val list = grouped[key].orEmpty()
+            val total = list.sumOf { it.totalAmount }
+            val paid = list.sumOf { it.paidAmount }
+            MonthlyRevenueSummary(
+                period = key,
+                totalRevenue = total,
+                totalPaid = paid,
+                totalUnpaid = (total - paid).coerceAtLeast(0.0),
+                invoiceCount = list.size
+            )
+        }
+    }
+
+    private fun normalizeMonthPeriod(period: String): String {
+        return if (period.length >= 7) "${period.take(7)}-01" else period
     }
 
     fun clearError() {

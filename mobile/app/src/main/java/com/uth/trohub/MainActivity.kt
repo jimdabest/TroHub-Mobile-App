@@ -154,7 +154,8 @@ class MainActivity : ComponentActivity() {
                                     onOpenTenants = { navController.navigate(BottomNavItem.Tenant.route) },
                                     onOpenMeterReading = { navController.navigate(AppRoute.MeterReading) },
                                     onOpenRevenueReport = { navController.navigate(AppRoute.RevenueReport) },
-                                    onOpenInvoices = { navController.navigate(BottomNavItem.Invoice.route) }
+                                    onOpenInvoices = { navController.navigate(BottomNavItem.Invoice.route) },
+                                    onOpenSettings = { navController.navigate(BottomNavItem.Settings.route) }
                                 )
                             }
                             composable(BottomNavItem.Room.route) {

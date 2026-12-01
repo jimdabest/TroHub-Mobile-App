@@ -56,25 +56,39 @@ class TenantPortalViewModel : ViewModel() {
         _uiState.value = _uiState.value.copy(isLoading = true, errorMessage = null)
         viewModelScope.launch {
             try {
-                val contractDeferred = async { RetrofitClient.tenantPortalApi.getContracts() }
-                val invoiceDeferred = async { RetrofitClient.tenantPortalApi.getInvoices() }
+                kotlinx.coroutines.supervisorScope {
+                    val contractDeferred = async {
+                        try {
+                            RetrofitClient.tenantPortalApi.getContracts()
+                        } catch (e: Exception) {
+                            null
+                        }
+                    }
+                    val invoiceDeferred = async {
+                        try {
+                            RetrofitClient.tenantPortalApi.getInvoices()
+                        } catch (e: Exception) {
+                            null
+                        }
+                    }
 
-                val contractRes = contractDeferred.await()
-                val invoiceRes = invoiceDeferred.await()
+                    val contractRes = contractDeferred.await()
+                    val invoiceRes = invoiceDeferred.await()
 
-                val contractList = if (contractRes.isSuccessful && contractRes.body()?.code == 1000) {
-                    contractRes.body()?.result ?: emptyList()
-                } else emptyList()
+                    val contractList = if (contractRes?.isSuccessful == true && contractRes.body()?.code == 1000) {
+                        contractRes.body()?.result ?: emptyList()
+                    } else emptyList()
 
-                val invoiceList = if (invoiceRes.isSuccessful && invoiceRes.body()?.code == 1000) {
-                    invoiceRes.body()?.result ?: emptyList()
-                } else emptyList()
+                    val invoiceList = if (invoiceRes?.isSuccessful == true && invoiceRes.body()?.code == 1000) {
+                        invoiceRes.body()?.result ?: emptyList()
+                    } else emptyList()
 
-                _uiState.value = _uiState.value.copy(
-                    isLoading = false,
-                    contracts = contractList,
-                    invoices = invoiceList
-                )
+                    _uiState.value = _uiState.value.copy(
+                        isLoading = false,
+                        contracts = contractList,
+                        invoices = invoiceList
+                    )
+                }
             } catch (e: Exception) {
                 _uiState.value = _uiState.value.copy(
                     isLoading = false,

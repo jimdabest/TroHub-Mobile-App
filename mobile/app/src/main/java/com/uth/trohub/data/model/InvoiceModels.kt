@@ -42,6 +42,7 @@ data class InvoiceResponse(
 
 data class InvoiceGenerationRequest(
     val period: String,            // "2026-11-01"
+    val roomIds: List<String>? = null,
     val dueDate: String? = null    // "2026-11-15"
 )
 

@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.uth.trohub.data.local.TokenManager
 import com.uth.trohub.data.model.*
 import com.uth.trohub.data.network.RetrofitClient
+import com.uth.trohub.data.repository.RepositoryProvider
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -44,13 +45,39 @@ class SettingsViewModel : ViewModel() {
             return
         }
 
-        if (_uiState.value.userProfile == null) {
-            _uiState.value = _uiState.value.copy(isLoading = true, errorMessage = null, successMessage = null)
-        }
-
         viewModelScope.launch {
+            val savedPropertyId = TokenManager.getActivePropertyId()
+            val cachedProps = try { RepositoryProvider.propertyRepository.getCachedProperties() } catch (_: Exception) { emptyList() }
+            val cachedActiveProp = cachedProps.find { it.id == savedPropertyId } ?: cachedProps.firstOrNull()
+            val cachedServices = if (cachedActiveProp != null) {
+                try { RepositoryProvider.servicePriceRepository.getCachedServices(cachedActiveProp.id) } catch (_: Exception) { emptyList() }
+            } else emptyList()
+
+            if (cachedActiveProp != null) {
+                _uiState.value = _uiState.value.copy(
+                    isLoading = false,
+                    activeProperty = cachedActiveProp,
+                    servicePrices = cachedServices,
+                    bankName = cachedActiveProp.bankName ?: TokenManager.getBankName() ?: "",
+                    bankAccount = cachedActiveProp.bankAccountNumber ?: TokenManager.getBankAccount() ?: "",
+                    bankAccountHolder = cachedActiveProp.bankAccountHolder ?: ""
+                )
+            } else if (_uiState.value.userProfile == null) {
+                _uiState.value = _uiState.value.copy(isLoading = true, errorMessage = null, successMessage = null)
+            }
+
             try {
-                val propertyId = TokenManager.getActivePropertyId()
+                var propertyId = TokenManager.getActivePropertyId()
+                if (propertyId.isNullOrBlank()) {
+                    val listRes = RetrofitClient.propertyApi.listMine()
+                    if (listRes.isSuccessful && listRes.body()?.code == 1000) {
+                        val first = listRes.body()?.result?.firstOrNull()
+                        if (first != null) {
+                            propertyId = first.id
+                            TokenManager.saveActiveProperty(first.id, first.name)
+                        }
+                    }
+                }
 
                 val userDeferred = async { RetrofitClient.userApi.getMyInfo() }
                 val propertyDeferred = async {
@@ -65,7 +92,7 @@ class SettingsViewModel : ViewModel() {
                 }
                 val serviceDeferred = async {
                     if (!propertyId.isNullOrBlank()) {
-                        RetrofitClient.servicePriceApi.list(propertyId)
+                        RepositoryProvider.servicePriceRepository.refreshServices(propertyId)
                     } else null
                 }
 
@@ -86,8 +113,10 @@ class SettingsViewModel : ViewModel() {
                     memRes.body()?.result ?: emptyList()
                 } else emptyList()
 
-                val services = if (sRes != null && sRes.isSuccessful && sRes.body()?.code == 1000) {
-                    sRes.body()?.result ?: emptyList()
+                val services = if (sRes != null && sRes.isSuccess) {
+                    sRes.getOrNull() ?: emptyList()
+                } else if (!propertyId.isNullOrBlank()) {
+                    RepositoryProvider.servicePriceRepository.getCachedServices(propertyId)
                 } else emptyList()
 
                 val resolvedBankName = property?.bankName ?: TokenManager.getBankName() ?: ""
@@ -251,7 +280,7 @@ class SettingsViewModel : ViewModel() {
     }
 
     fun addServicePrice(name: String, type: String, unit: String?, unitPrice: Double) {
-        val propertyId = TokenManager.getActivePropertyId()
+        val propertyId = TokenManager.getActivePropertyId() ?: _uiState.value.activeProperty?.id
         if (propertyId.isNullOrBlank()) {
             _uiState.value = _uiState.value.copy(errorMessage = "Vui lòng chọn nhà trọ trước khi thêm giá dịch vụ")
             return
@@ -276,13 +305,17 @@ class SettingsViewModel : ViewModel() {
                     unit = resolvedUnit,
                     unitPrice = unitPrice
                 )
-                val res = RetrofitClient.servicePriceApi.create(propertyId, req)
-                if (res.isSuccessful && res.body()?.code == 1000) {
+                val res = RepositoryProvider.servicePriceRepository.createService(propertyId, req)
+                if (res.isSuccess) {
+                    val updatedList = RepositoryProvider.servicePriceRepository.getCachedServices(propertyId)
+                    _uiState.value = _uiState.value.copy(
+                        servicePrices = updatedList,
+                        successMessage = "Thêm giá dịch vụ thành công"
+                    )
                     loadData(force = true)
-                    _uiState.value = _uiState.value.copy(successMessage = "Thêm giá dịch vụ thành công")
                 } else {
                     _uiState.value = _uiState.value.copy(
-                        errorMessage = "Thêm dịch vụ thất bại: ${res.body()?.message ?: res.code()}"
+                        errorMessage = "Thêm dịch vụ thất bại: ${res.exceptionOrNull()?.message}"
                     )
                 }
             } catch (e: Exception) {
@@ -299,7 +332,7 @@ class SettingsViewModel : ViewModel() {
         unitPrice: Double,
         active: Boolean = true
     ) {
-        val propertyId = TokenManager.getActivePropertyId()
+        val propertyId = TokenManager.getActivePropertyId() ?: _uiState.value.activeProperty?.id
         if (propertyId.isNullOrBlank()) {
             _uiState.value = _uiState.value.copy(errorMessage = "Vui lòng chọn nhà trọ trước khi cập nhật")
             return
@@ -325,13 +358,17 @@ class SettingsViewModel : ViewModel() {
                     unitPrice = unitPrice,
                     active = active
                 )
-                val res = RetrofitClient.servicePriceApi.update(propertyId, serviceId, req)
-                if (res.isSuccessful && res.body()?.code == 1000) {
+                val res = RepositoryProvider.servicePriceRepository.updateService(propertyId, serviceId, req)
+                if (res.isSuccess) {
+                    val updatedList = RepositoryProvider.servicePriceRepository.getCachedServices(propertyId)
+                    _uiState.value = _uiState.value.copy(
+                        servicePrices = updatedList,
+                        successMessage = "Cập nhật dịch vụ thành công"
+                    )
                     loadData(force = true)
-                    _uiState.value = _uiState.value.copy(successMessage = "Cập nhật dịch vụ thành công")
                 } else {
                     _uiState.value = _uiState.value.copy(
-                        errorMessage = "Cập nhật dịch vụ thất bại: ${res.body()?.message ?: res.code()}"
+                        errorMessage = "Cập nhật dịch vụ thất bại: ${res.exceptionOrNull()?.message}"
                     )
                 }
             } catch (e: Exception) {
@@ -341,17 +378,21 @@ class SettingsViewModel : ViewModel() {
     }
 
     fun deleteServicePrice(serviceId: String) {
-        val propertyId = TokenManager.getActivePropertyId()
+        val propertyId = TokenManager.getActivePropertyId() ?: _uiState.value.activeProperty?.id
         if (propertyId.isNullOrBlank()) return
 
         viewModelScope.launch {
             try {
-                val res = RetrofitClient.servicePriceApi.delete(propertyId, serviceId)
-                if (res.isSuccessful && res.body()?.code == 1000) {
+                val res = RepositoryProvider.servicePriceRepository.deleteService(propertyId, serviceId)
+                if (res.isSuccess) {
+                    val updatedList = RepositoryProvider.servicePriceRepository.getCachedServices(propertyId)
+                    _uiState.value = _uiState.value.copy(
+                        servicePrices = updatedList,
+                        successMessage = "Đã xóa dịch vụ"
+                    )
                     loadData(force = true)
-                    _uiState.value = _uiState.value.copy(successMessage = "Đã xóa dịch vụ")
                 } else {
-                    _uiState.value = _uiState.value.copy(errorMessage = "Xóa dịch vụ thất bại")
+                    _uiState.value = _uiState.value.copy(errorMessage = "Xóa dịch vụ thất bại: ${res.exceptionOrNull()?.message}")
                 }
             } catch (e: Exception) {
                 _uiState.value = _uiState.value.copy(errorMessage = "Lỗi: ${e.localizedMessage}")

@@ -3,15 +3,19 @@ package com.uth.trohub.ui.screens.invoices
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.uth.trohub.data.local.TokenManager
+import com.uth.trohub.data.model.ContractResponse
 import com.uth.trohub.data.model.InvoiceGenerationRequest
 import com.uth.trohub.data.model.InvoiceItemResponse
 import com.uth.trohub.data.model.InvoiceResponse
 import com.uth.trohub.data.model.InvoiceSummaryResponse
+import com.uth.trohub.data.model.MeterReadingResponse
 import com.uth.trohub.data.model.PaymentRequest
 import com.uth.trohub.data.model.PropertyResponse
 import com.uth.trohub.data.model.ServicePriceRequest
 import com.uth.trohub.data.model.ServicePriceResponse
 import com.uth.trohub.data.network.RetrofitClient
+import com.uth.trohub.data.repository.RepositoryProvider
+import com.uth.trohub.data.repository.toUserFriendlyMessage
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -24,6 +28,7 @@ import java.time.LocalDate
  */
 data class InvoiceItemUiModel(
     val id: String,
+    val roomId: String? = null,
     val contractId: String = "",
     val roomCode: String,
     val tenantName: String,
@@ -132,8 +137,89 @@ class InvoiceViewModel : ViewModel() {
         loadData()
     }
 
+    private fun buildUiInvoices(
+        rawInvoices: List<InvoiceSummaryResponse>,
+        contracts: List<ContractResponse>,
+        services: List<ServicePriceResponse>,
+        periodReadings: List<MeterReadingResponse>,
+        periodDisplay: String,
+        year: Int,
+        month: Int
+    ): List<InvoiceItemUiModel> {
+        val electricService = services.find { it.active && (it.type == "ELECTRIC" || it.name.contains("Điện", true)) }
+        val waterService = services.find { it.active && (it.type == "WATER" || it.name.contains("Nước", true)) }
+        val electricPrice = electricService?.unitPrice ?: 3500.0
+        val waterPrice = waterService?.unitPrice ?: 20000.0
+
+        val readingsByRoom = periodReadings.groupBy { it.roomId }
+        val invoicedRoomIds = rawInvoices.mapNotNull { it.roomId }.toSet()
+
+        val realMappedInvoices = rawInvoices.map { inv ->
+            val matchedContract = contracts.find { it.roomId == inv.roomId }
+            val roomMeters = inv.roomId?.let { readingsByRoom[it] }.orEmpty()
+            val elecM = roomMeters.find { it.servicePriceId == electricService?.id || it.serviceName?.contains("Điện", true) == true }
+            val waterM = roomMeters.find { it.servicePriceId == waterService?.id || it.serviceName?.contains("Nước", true) == true }
+
+            InvoiceItemUiModel(
+                id = inv.id,
+                realInvoiceId = inv.id,
+                roomId = inv.roomId,
+                contractId = matchedContract?.id ?: "",
+                roomCode = inv.roomCode ?: "Phòng",
+                tenantName = inv.tenantName ?: matchedContract?.tenantName ?: "Khách thuê",
+                tenantPhone = matchedContract?.note,
+                period = periodDisplay,
+                roomRent = inv.totalAmount,
+                electricOld = elecM?.previousValue ?: 0.0,
+                electricNew = elecM?.currentValue ?: 0.0,
+                electricUnitPrice = electricPrice,
+                waterOld = waterM?.previousValue ?: 0.0,
+                waterNew = waterM?.currentValue ?: 0.0,
+                waterUnitPrice = waterPrice,
+                totalBackendAmount = inv.totalAmount,
+                isPaid = inv.status == "PAID",
+                note = inv.dueDate?.let { "Hạn nộp: $it" }
+            )
+        }
+
+        val fixedTotal = services.filter { it.active && it.type == "FIXED" }.sumOf { it.unitPrice }
+        val perPersonUnitTotal = services.filter { it.active && it.type == "PER_PERSON" }.sumOf { it.unitPrice }
+        val periodEndStr = LocalDate.of(year, month, 1).plusMonths(1).minusDays(1).toString()
+
+        val pendingInvoices = contracts
+            .filter { c -> !invoicedRoomIds.contains(c.roomId) && c.startDate <= periodEndStr }
+            .mapIndexed { index, contract ->
+                val roomMeters = readingsByRoom[contract.roomId].orEmpty()
+                val elecM = roomMeters.find { it.servicePriceId == electricService?.id || it.serviceName?.contains("Điện", true) == true }
+                val waterM = roomMeters.find { it.servicePriceId == waterService?.id || it.serviceName?.contains("Nước", true) == true }
+                val occupants = (contract.occupants ?: 1).coerceAtLeast(1)
+                val otherAmt = fixedTotal + (perPersonUnitTotal * occupants)
+
+                InvoiceItemUiModel(
+                    id = "PENDING-${contract.id.take(8)}",
+                    roomId = contract.roomId,
+                    contractId = contract.id,
+                    roomCode = contract.roomCode ?: "P${101 + index}",
+                    tenantName = contract.tenantName ?: "Khách thuê",
+                    period = periodDisplay,
+                    roomRent = contract.monthlyRent ?: 3000000.0,
+                    electricOld = elecM?.previousValue ?: 0.0,
+                    electricNew = elecM?.currentValue ?: 0.0,
+                    electricUnitPrice = electricPrice,
+                    waterOld = waterM?.previousValue ?: 0.0,
+                    waterNew = waterM?.currentValue ?: 0.0,
+                    waterUnitPrice = waterPrice,
+                    otherServicesAmount = otherAmt,
+                    isPaid = false,
+                    note = "Chưa phát hành hóa đơn"
+                )
+            }
+
+        return (realMappedInvoices + pendingInvoices).sortedBy { it.roomCode }
+    }
+
     /**
-     * Tải dữ liệu hóa đơn, nhà trọ và biểu giá dịch vụ từ Backend thật.
+     * Tải dữ liệu hóa đơn, nhà trọ và biểu giá dịch vụ (Ưu tiên SQLite Cache trước, sau đó làm mới từ Backend).
      */
     fun loadData(force: Boolean = false) {
         val now = System.currentTimeMillis()
@@ -141,22 +227,61 @@ class InvoiceViewModel : ViewModel() {
             return
         }
 
-        if (_uiState.value.invoices.isEmpty()) {
-            _uiState.value = _uiState.value.copy(isLoading = true, errorMessage = null)
-        }
-
         viewModelScope.launch {
-            try {
-                // 1. Tải danh sách nhà trọ
-                val propRes = RetrofitClient.propertyApi.listMine()
-                val propertyList = if (propRes.isSuccessful && propRes.body()?.code == 1000) {
-                    propRes.body()?.result ?: emptyList()
-                } else emptyList()
+            val year = _uiState.value.selectedYear
+            val month = _uiState.value.selectedMonth
+            val periodApiFormat = String.format("%04d-%02d-01", year, month)
+            val periodPrefix = periodApiFormat.take(7)
+            val periodDisplay = "Tháng $month/$year"
 
-                val savedPropId = TokenManager.getActivePropertyId()
+            // 1. Nạp tức thì từ SQLite Local Cache (< 20ms) tránh hiện 0 ₫ khi đang tải
+            val cachedProps = try { RepositoryProvider.propertyRepository.getCachedProperties() } catch (_: Exception) { emptyList() }
+            val savedPropId = TokenManager.getActivePropertyId()
+            val cachedActive = _uiState.value.selectedProperty ?: cachedProps.find { it.id == savedPropId } ?: cachedProps.firstOrNull()
+
+            var hasCacheForPeriod = false
+            if (cachedActive != null) {
+                val cachedInvoices = try {
+                    RepositoryProvider.invoiceRepository.getCachedInvoices(cachedActive.id)
+                        .filter { it.period.startsWith(periodPrefix) }
+                } catch (_: Exception) { emptyList() }
+                val cachedServices = try { RepositoryProvider.servicePriceRepository.getCachedServices(cachedActive.id) } catch (_: Exception) { emptyList() }
+                val cachedContracts = try { RepositoryProvider.contractRepository.getCachedContracts(cachedActive.id) } catch (_: Exception) { emptyList() }
+
+                if (cachedInvoices.isNotEmpty() || cachedContracts.isNotEmpty()) {
+                    hasCacheForPeriod = true
+                    val cachedMapped = buildUiInvoices(
+                        rawInvoices = cachedInvoices,
+                        contracts = cachedContracts,
+                        services = cachedServices,
+                        periodReadings = emptyList(),
+                        periodDisplay = periodDisplay,
+                        year = year,
+                        month = month
+                    )
+                    _uiState.value = _uiState.value.copy(
+                        isLoading = false,
+                        properties = cachedProps.ifEmpty { _uiState.value.properties },
+                        selectedProperty = cachedActive,
+                        invoices = cachedMapped,
+                        servicePrices = cachedServices.ifEmpty { _uiState.value.servicePrices },
+                        bankName = cachedActive.bankName ?: TokenManager.getBankName() ?: "MB",
+                        bankAccount = cachedActive.bankAccountNumber ?: TokenManager.getBankAccount() ?: "0838337115",
+                        accountOwner = cachedActive.bankAccountHolder ?: "Pham Nguyen"
+                    )
+                }
+            }
+
+            if (!hasCacheForPeriod && _uiState.value.invoices.isEmpty()) {
+                _uiState.value = _uiState.value.copy(isLoading = true, errorMessage = null)
+            }
+
+            // 2. Làm mới từ Backend
+            try {
+                val propResult = RepositoryProvider.propertyRepository.refreshProperties()
+                val propertyList = propResult.getOrNull() ?: cachedProps
                 val activeProp = propertyList.find { it.id == savedPropId } ?: propertyList.firstOrNull()
 
-                // Thông tin tài khoản ngân hàng: Ưu tiên từ nhà trọ backend -> cài đặt TokenManager -> mặc định
                 val savedBank = activeProp?.bankName ?: TokenManager.getBankName() ?: "MB"
                 val savedAcc = activeProp?.bankAccountNumber ?: TokenManager.getBankAccount() ?: "0838337115"
                 val savedOwner = activeProp?.bankAccountHolder ?: "Pham Nguyen"
@@ -164,79 +289,39 @@ class InvoiceViewModel : ViewModel() {
                 if (activeProp != null) {
                     TokenManager.saveActiveProperty(activeProp.id, activeProp.name)
 
-                    val periodApiFormat = String.format("%04d-%02d-01", _uiState.value.selectedYear, _uiState.value.selectedMonth)
-                    val periodDisplay = "Tháng ${_uiState.value.selectedMonth}/${_uiState.value.selectedYear}"
-
-                    // 2. Tải song song Hóa đơn tháng, Biểu giá, và Hợp đồng
-                    val invoiceDeferred = async { RetrofitClient.invoiceApi.list(activeProp.id, period = periodApiFormat) }
-                    val serviceDeferred = async { RetrofitClient.servicePriceApi.list(activeProp.id) }
-                    val contractDeferred = async { RetrofitClient.contractApi.list(activeProp.id, "ACTIVE") }
+                    val invoiceDeferred = async { RepositoryProvider.invoiceRepository.refreshInvoices(activeProp.id, periodApiFormat) }
+                    val serviceDeferred = async { RepositoryProvider.servicePriceRepository.refreshServices(activeProp.id) }
+                    val contractDeferred = async { RepositoryProvider.contractRepository.refreshContracts(activeProp.id) }
+                    val meterDeferred = async {
+                        try {
+                            RetrofitClient.meterReadingApi.listByPeriod(activeProp.id, periodApiFormat)
+                        } catch (_: Exception) { null }
+                    }
 
                     val invoiceRes = invoiceDeferred.await()
                     val serviceRes = serviceDeferred.await()
                     val contractRes = contractDeferred.await()
+                    val meterRes = meterDeferred.await()
 
-                    val rawInvoices = if (invoiceRes.isSuccessful && invoiceRes.body()?.code == 1000) {
-                        invoiceRes.body()?.result ?: emptyList()
+                    val rawInvoices = invoiceRes.getOrNull()
+                        ?: RepositoryProvider.invoiceRepository.getCachedInvoices(activeProp.id).filter { it.period.startsWith(periodPrefix) }
+                    val services = serviceRes.getOrNull()
+                        ?: RepositoryProvider.servicePriceRepository.getCachedServices(activeProp.id)
+                    val contracts = contractRes.getOrNull()
+                        ?: RepositoryProvider.contractRepository.getCachedContracts(activeProp.id)
+                    val periodReadings = if (meterRes?.isSuccessful == true && meterRes.body()?.code == 1000) {
+                        meterRes.body()?.result ?: emptyList()
                     } else emptyList()
 
-                    val services = if (serviceRes.isSuccessful && serviceRes.body()?.code == 1000) {
-                        serviceRes.body()?.result ?: emptyList()
-                    } else emptyList()
-
-                    val contracts = if (contractRes.isSuccessful && contractRes.body()?.code == 1000) {
-                        contractRes.body()?.result?.items ?: emptyList()
-                    } else emptyList()
-
-                    val electricPrice = services.find { it.type == "ELECTRIC" }?.unitPrice ?: 3500.0
-                    val waterPrice = services.find { it.type == "WATER" }?.unitPrice ?: 20000.0
-
-                    // Chuyển đổi dữ liệu hóa đơn thật từ BE sang UI Model
-                    val mappedInvoices: List<InvoiceItemUiModel> = if (rawInvoices.isNotEmpty()) {
-                        rawInvoices.map { inv ->
-                            val matchedContract = contracts.find { it.roomId == inv.roomId }
-                            InvoiceItemUiModel(
-                                id = inv.id,
-                                realInvoiceId = inv.id,
-                                contractId = matchedContract?.id ?: "",
-                                roomCode = inv.roomCode ?: "Phòng",
-                                tenantName = inv.tenantName ?: matchedContract?.tenantName ?: "Khách thuê",
-                                tenantPhone = matchedContract?.note,
-                                period = periodDisplay,
-                                roomRent = inv.totalAmount, // Đồng bộ đúng tổng tiền thực tế trên hóa đơn Backend
-                                electricUnitPrice = electricPrice,
-                                waterUnitPrice = waterPrice,
-                                totalBackendAmount = inv.totalAmount,
-                                isPaid = inv.status == "PAID",
-                                note = inv.dueDate?.let { "Hạn nộp: $it" }
-                            )
-                        }
-                    } else {
-                        // Nếu tháng này chưa bấm "Tạo hóa đơn", tạm tạo danh sách dự kiến từ Hợp đồng đang chạy
-                        if (contracts.isNotEmpty()) {
-                            contracts.mapIndexed { index, contract ->
-                                InvoiceItemUiModel(
-                                    id = "PENDING-${contract.id.take(8)}",
-                                    contractId = contract.id,
-                                    roomCode = contract.roomCode ?: "P${101 + index}",
-                                    tenantName = contract.tenantName ?: "Khách thuê",
-                                    period = periodDisplay,
-                                    roomRent = contract.monthlyRent ?: 3000000.0,
-                                    electricOld = 0.0,
-                                    electricNew = 0.0,
-                                    electricUnitPrice = electricPrice,
-                                    waterOld = 0.0,
-                                    waterNew = 0.0,
-                                    waterUnitPrice = waterPrice,
-                                    otherServicesAmount = 0.0,
-                                    isPaid = false,
-                                    note = "Chưa phát hành hóa đơn"
-                                )
-                            }
-                        } else {
-                            emptyList()
-                        }
-                    }
+                    val mappedInvoices = buildUiInvoices(
+                        rawInvoices = rawInvoices,
+                        contracts = contracts,
+                        services = services,
+                        periodReadings = periodReadings,
+                        periodDisplay = periodDisplay,
+                        year = year,
+                        month = month
+                    )
 
                     lastLoadTime = System.currentTimeMillis()
                     _uiState.value = _uiState.value.copy(
@@ -250,7 +335,6 @@ class InvoiceViewModel : ViewModel() {
                         accountOwner = savedOwner
                     )
                 } else {
-                    val periodDisplay = "Tháng ${_uiState.value.selectedMonth}/${_uiState.value.selectedYear}"
                     _uiState.value = _uiState.value.copy(
                         isLoading = false,
                         properties = propertyList,
@@ -265,17 +349,21 @@ class InvoiceViewModel : ViewModel() {
             } catch (e: Exception) {
                 _uiState.value = _uiState.value.copy(
                     isLoading = false,
-                    invoices = emptyList(),
-                    errorMessage = "Lỗi nạp dữ liệu hóa đơn: ${e.localizedMessage}"
+                    errorMessage = if (_uiState.value.invoices.isEmpty()) e.toUserFriendlyMessage("Lỗi nạp dữ liệu hóa đơn") else null
                 )
             }
         }
     }
 
     /**
-     * Tự động sinh hóa đơn cho cả nhà trọ trong kỳ được chọn (POST /properties/{id}/invoices/generate)
+     * Tự động sinh hóa đơn cho cả nhà trọ (hoặc các phòng cụ thể) trong kỳ được chọn
+     * (POST /properties/{id}/invoices/generate)
      */
-    fun generateInvoices(dueDate: String? = null, onComplete: ((Boolean) -> Unit)? = null) {
+    fun generateInvoices(
+        dueDate: String? = null,
+        roomIds: List<String>? = null,
+        onComplete: ((Boolean) -> Unit)? = null
+    ) {
         val propId = _uiState.value.selectedProperty?.id ?: TokenManager.getActivePropertyId()
         if (propId.isNullOrBlank()) {
             _uiState.value = _uiState.value.copy(errorMessage = "Vui lòng chọn nhà trọ trước khi tạo hóa đơn")
@@ -284,11 +372,16 @@ class InvoiceViewModel : ViewModel() {
         }
 
         val period = String.format("%04d-%02d-01", _uiState.value.selectedYear, _uiState.value.selectedMonth)
-        _uiState.value = _uiState.value.copy(isGenerating = true, errorMessage = null)
+        val effectiveDueDate = dueDate ?: try {
+            LocalDate.parse(period).plusDays(14).toString()
+        } catch (_: Exception) {
+            null
+        }
+        _uiState.value = _uiState.value.copy(isGenerating = true, errorMessage = null, successMessage = null)
 
         viewModelScope.launch {
             try {
-                val req = InvoiceGenerationRequest(period = period, dueDate = dueDate)
+                val req = InvoiceGenerationRequest(period = period, roomIds = roomIds, dueDate = effectiveDueDate)
                 val res = RetrofitClient.invoiceApi.generate(propId, req)
 
                 if (res.isSuccessful && res.body()?.code == 1000) {
@@ -308,16 +401,19 @@ class InvoiceViewModel : ViewModel() {
                         } + ")"
                     } else ""
 
-                    _uiState.value = _uiState.value.copy(
-                        isGenerating = false,
-                        successMessage = if (createdCount > 0) {
-                            "Đã tạo thành công $createdCount hóa đơn mới!$skipSummary"
-                        } else {
-                            "Không có hóa đơn mới nào được tạo.$skipSummary"
-                        }
-                    )
+                    if (createdCount > 0) {
+                        _uiState.value = _uiState.value.copy(
+                            isGenerating = false,
+                            successMessage = "Đã tạo thành công $createdCount hóa đơn mới!$skipSummary"
+                        )
+                    } else {
+                        _uiState.value = _uiState.value.copy(
+                            isGenerating = false,
+                            errorMessage = "Không có hóa đơn mới nào được tạo.$skipSummary"
+                        )
+                    }
                     loadData(force = true)
-                    onComplete?.invoke(true)
+                    onComplete?.invoke(createdCount > 0)
                 } else {
                     _uiState.value = _uiState.value.copy(
                         isGenerating = false,
@@ -343,7 +439,14 @@ class InvoiceViewModel : ViewModel() {
         val invoice = _uiState.value.invoices.find { it.id == invoiceId || it.realInvoiceId == invoiceId }
         val payAmount = amount ?: invoice?.totalAmount ?: 0.0
 
-        if (!propId.isNullOrBlank() && invoice?.realInvoiceId != null) {
+        if (invoice?.realInvoiceId == null) {
+            _uiState.value = _uiState.value.copy(
+                errorMessage = "Phòng này chưa phát hành hóa đơn. Vui lòng bấm Lập HĐ trước khi xác nhận thu tiền."
+            )
+            return
+        }
+
+        if (!propId.isNullOrBlank()) {
             viewModelScope.launch {
                 try {
                     val req = PaymentRequest(amount = payAmount, method = method, note = "Thu tiền mặt trực tiếp")
@@ -355,23 +458,20 @@ class InvoiceViewModel : ViewModel() {
                         )
                         loadData(force = true)
                         return@launch
+                    } else {
+                        _uiState.value = _uiState.value.copy(
+                            errorMessage = "Xác nhận thanh toán thất bại: ${res.body()?.message ?: res.code()}"
+                        )
+                        return@launch
                     }
-                } catch (_: Exception) {
-                    // Fallback local update
+                } catch (e: Exception) {
+                    _uiState.value = _uiState.value.copy(
+                        errorMessage = "Lỗi kết nối khi ghi nhận thanh toán: ${e.localizedMessage}"
+                    )
+                    return@launch
                 }
             }
         }
-
-        // Cập nhật trạng thái hiển thị trên Mobile ngay lập tức
-        val updated = _uiState.value.invoices.map { inv ->
-            if (inv.id == invoiceId || inv.realInvoiceId == invoiceId) {
-                inv.copy(isPaid = true)
-            } else inv
-        }
-        _uiState.value = _uiState.value.copy(
-            invoices = updated,
-            successMessage = "Đã xác nhận thu tiền thành công!"
-        )
     }
 
     /**
@@ -503,7 +603,11 @@ class InvoiceViewModel : ViewModel() {
      */
     fun selectProperty(property: PropertyResponse) {
         TokenManager.saveActiveProperty(property.id, property.name)
-        _uiState.value = _uiState.value.copy(selectedProperty = property)
+        _uiState.value = _uiState.value.copy(
+            selectedProperty = property,
+            invoices = emptyList(),
+            isLoading = true
+        )
         loadData(force = true)
     }
 
@@ -511,7 +615,12 @@ class InvoiceViewModel : ViewModel() {
      * Chọn Tháng & Năm (Month Picker)
      */
     fun selectMonthYear(month: Int, year: Int) {
-        _uiState.value = _uiState.value.copy(selectedMonth = month, selectedYear = year)
+        _uiState.value = _uiState.value.copy(
+            selectedMonth = month,
+            selectedYear = year,
+            invoices = emptyList(),
+            isLoading = true
+        )
         loadData(force = true)
     }
 

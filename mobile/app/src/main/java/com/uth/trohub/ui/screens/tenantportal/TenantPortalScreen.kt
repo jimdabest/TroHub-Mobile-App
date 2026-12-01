@@ -29,6 +29,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -73,16 +74,18 @@ fun TenantPortalScreen(
     }
 
     Scaffold(
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             TopAppBar(
+                windowInsets = WindowInsets(0, 0, 0, 0),
                 title = {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            text = "Cổng Khách Thuê",
-                            fontWeight = FontWeight.Bold,
-                            color = White
-                        )
-                    }
+                    Text(
+                        text = "Cổng Khách Thuê",
+                        fontWeight = FontWeight.Bold,
+                        color = White,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 },
                 actions = {
                     // Nút chuyển nhanh sang chế độ Chủ nhà trọ
@@ -167,6 +170,13 @@ fun TenantPortalScreen(
                         }
                     }
                 }
+            }
+
+            // 0. TRẠNG THÁI ĐANG NẠP LẦN ĐẦU (Skeleton Loading tránh màn hình trắng)
+            if (uiState.isLoading && uiState.currentContract == null && uiState.invoices.isEmpty()) {
+                item { com.uth.trohub.ui.components.SkeletonSummaryCard() }
+                item { com.uth.trohub.ui.components.SkeletonInvoiceCard() }
+                item { com.uth.trohub.ui.components.SkeletonInvoiceCard() }
             }
 
             // 1. NẾU CHƯA LIÊN KẾT PHÒNG TRỌ
@@ -285,7 +295,7 @@ fun TenantPortalScreen(
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Column {
+                                    Column(modifier = Modifier.weight(1f)) {
                                         Text(
                                             text = contract.propertyName ?: "Khu nhà trọ",
                                             fontWeight = FontWeight.Bold,
@@ -298,6 +308,7 @@ fun TenantPortalScreen(
                                             color = TextSecondary
                                         )
                                     }
+                                    Spacer(Modifier.width(10.dp))
                                     StatusChip(
                                         text = "Đang thuê",
                                         backgroundColor = LightMint,
@@ -425,6 +436,7 @@ fun TenantPortalScreen(
         TenantInvoiceDetailDialog(
             invoice = detail,
             contract = uiState.currentContract,
+            isDetailLoading = uiState.isDetailLoading,
             formatter = formatter,
             onDismiss = { viewModel.dismissInvoiceDetail() },
             onPayWithVnPay = { invId ->
@@ -481,7 +493,10 @@ private fun TenantInvoiceCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    modifier = Modifier.weight(1f),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     Box(
                         modifier = Modifier.size(38.dp).background(if (isPaid) LightMint else AlertBackground, RoundedCornerShape(8.dp)),
                         contentAlignment = Alignment.Center
@@ -511,6 +526,7 @@ private fun TenantInvoiceCard(
                     }
                 }
 
+                Spacer(Modifier.width(8.dp))
                 StatusChip(
                     text = if (isPaid) "✓ Đã nộp" else "Chờ nộp tiền",
                     backgroundColor = if (isPaid) LightMint else AlertBackground,
@@ -527,7 +543,7 @@ private fun TenantInvoiceCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column {
+                Column(modifier = Modifier.weight(1f)) {
                     Text("Số tiền cần đóng", fontSize = 11.sp, color = TextSecondary)
                     Text(
                         formatter.format(invoice.totalAmount),
@@ -537,6 +553,7 @@ private fun TenantInvoiceCard(
                     )
                 }
 
+                Spacer(Modifier.width(8.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("Xem chi tiết & Mã QR", fontSize = 12.sp, color = PrimaryGreen, fontWeight = FontWeight.Bold)
                     Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, tint = PrimaryGreen, modifier = Modifier.size(16.dp))
@@ -550,6 +567,7 @@ private fun TenantInvoiceCard(
 private fun TenantInvoiceDetailDialog(
     invoice: InvoiceResponse,
     contract: TenantContractResponse?,
+    isDetailLoading: Boolean,
     formatter: NumberFormat,
     onDismiss: () -> Unit,
     onPayWithVnPay: (String) -> Unit,
@@ -609,7 +627,16 @@ private fun TenantInvoiceDetailDialog(
 
                 // Bảng kê từng mục
                 Text("Bảng kê chi tiết chi phí:", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = TextPrimary)
-                if (invoice.items.isNotEmpty()) {
+                if (isDetailLoading && invoice.items.isEmpty()) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp, color = PrimaryGreen)
+                        Text("Đang tải chi tiết khoản phí...", fontSize = 12.sp, color = TextSecondary)
+                    }
+                } else if (invoice.items.isNotEmpty()) {
                     invoice.items.forEach { item ->
                         Row(
                             modifier = Modifier.fillMaxWidth(),

@@ -103,7 +103,7 @@ fun TenantListScreen(
                     focusedContainerColor = White,
                     unfocusedContainerColor = White,
                     focusedBorderColor = PrimaryGreen,
-                    unfocusedBorderColor = androidx.compose.ui.graphics.Color.Transparent
+                    unfocusedBorderColor = InputBorder
                 ),
                 singleLine = true
             )
@@ -161,14 +161,9 @@ fun TenantListScreen(
         }
 
         // Danh sách khách thuê
-        if (uiState.isLoading) {
-            item {
-                Box(
-                    modifier = Modifier.fillMaxWidth().padding(32.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    CircularProgressIndicator(color = PrimaryGreen)
-                }
+        if (uiState.isLoading && uiState.tenants.isEmpty()) {
+            items(4) {
+                com.uth.trohub.ui.components.SkeletonListCard()
             }
         } else if (filteredTenants.isEmpty()) {
             item {

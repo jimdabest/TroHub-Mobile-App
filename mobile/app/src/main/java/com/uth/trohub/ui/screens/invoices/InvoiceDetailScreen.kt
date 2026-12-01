@@ -51,6 +51,7 @@ fun InvoiceDetailScreen(
     accountOwner: String,
     onBackClick: () -> Unit,
     onConfirmPayment: (String) -> Unit,
+    onGenerateInvoice: (() -> Unit)? = null,
     onAddItem: ((description: String, quantity: Double, unitPrice: Double) -> Unit)? = null,
     onRemoveItem: ((itemId: String) -> Unit)? = null,
     onVoidPayment: ((paymentId: String) -> Unit)? = null
@@ -59,11 +60,12 @@ fun InvoiceDetailScreen(
     val formatter = NumberFormat.getCurrencyInstance(Locale("vi", "VN"))
     var showAddItemDialog by remember { mutableStateOf(false) }
 
+    val effectiveTotal = backendDetail?.totalAmount ?: invoice.totalAmount
     val cleanBank = bankName.trim().ifEmpty { "MB" }
     val cleanAcc = bankAccount.trim().ifEmpty { "0838337115" }
     val transferContent = "Phong ${invoice.roomCode} ${invoice.period.replace(" ", "")}"
     val vietQrUrl = "https://img.vietqr.io/image/$cleanBank-$cleanAcc-compact2.png" +
-            "?amount=${invoice.totalAmount.toLong()}" +
+            "?amount=${effectiveTotal.toLong()}" +
             "&addInfo=${java.net.URLEncoder.encode(transferContent, "UTF-8")}" +
             "&accountName=${java.net.URLEncoder.encode(accountOwner, "UTF-8")}"
 
@@ -138,8 +140,28 @@ fun InvoiceDetailScreen(
 
             Spacer(Modifier.height(8.dp))
 
-            // 5. Nút hành động: "Xác nhận đã thu" (Confirm Payment)
-            if (!invoice.isPaid && backendDetail?.status != "PAID") {
+            // 5. Nút hành động: "Lập Hóa Đơn" (nếu chưa lập) hoặc "Xác nhận đã thu" (Confirm Payment)
+            if (invoice.realInvoiceId == null && backendDetail == null) {
+                if (onGenerateInvoice != null) {
+                    Button(
+                        onClick = onGenerateInvoice,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(52.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = PrimaryGreen),
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Icon(Icons.Default.Receipt, contentDescription = null, tint = White)
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            "Lập Hóa Đơn Tháng Này",
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = White
+                        )
+                    }
+                }
+            } else if (!invoice.isPaid && backendDetail?.status != "PAID") {
                 Button(
                     onClick = {
                         onConfirmPayment(invoice.id)
@@ -291,7 +313,7 @@ private fun FeeBreakdownCard(
                     color = TextPrimary
                 )
                 Spacer(Modifier.weight(1f))
-                if (!isPaid) {
+                if (!isPaid && invoice.realInvoiceId != null) {
                     TextButton(onClick = onOpenAddDialog) {
                         Icon(Icons.Default.Add, null, modifier = Modifier.size(15.dp), tint = PrimaryGreen)
                         Spacer(Modifier.width(4.dp))

@@ -32,7 +32,8 @@ public class VnPayController {
     ApiResponse<OnlinePaymentResponse> createUrl(@PathVariable UUID propertyId, @PathVariable UUID invoiceId,
                                                  @RequestBody(required = false) OnlinePaymentRequest request,
                                                  HttpServletRequest http) {
-        return ApiResponse.ok(vnPayService.createPaymentUrl(propertyId, invoiceId, request, ClientIpUtils.resolve(http)));
+        return ApiResponse.ok(vnPayService.createPaymentUrl(
+                propertyId, invoiceId, request, ClientIpUtils.resolve(http), ClientIpUtils.resolveBaseUrl(http)));
     }
 
     @GetMapping("/payments/vnpay/ipn")

@@ -402,9 +402,9 @@ private fun ServerConfigDialog(
     var isTesting by remember { mutableStateOf(false) }
 
     val presets = listOf(
-        Pair("192.168.2.168 (Wi-Fi)", "http://192.168.2.168:8080/api/v1/"),
-        Pair("10.0.2.2 (Emulator)", "http://10.0.2.2:8080/api/v1/"),
-        Pair("127.0.0.1 (ADB Reverse)", "http://127.0.0.1:8080/api/v1/")
+        Pair("192.168.2.167 (Wi-Fi)", "http://192.168.2.167:8080/api/v1/"),
+        Pair("127.0.0.1 (ADB Reverse)", "http://127.0.0.1:8080/api/v1/"),
+        Pair("10.0.2.2 (Emulator)", "http://10.0.2.2:8080/api/v1/")
     )
 
     AlertDialog(

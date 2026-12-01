@@ -25,7 +25,8 @@ private val LightColorScheme = lightColorScheme(
     onSurface = TextPrimary,
     surfaceVariant = BackgroundGray,
     onSurfaceVariant = TextSecondary,
-    outline = BorderSubtle,
+    outline = InputBorder,
+    outlineVariant = BorderSubtle,
     error = AlertRed,
     onError = SurfaceWhite
 )

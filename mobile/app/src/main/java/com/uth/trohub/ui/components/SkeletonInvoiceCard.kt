@@ -131,3 +131,89 @@ fun SkeletonInvoiceCard(
     }
 }
 
+/**
+ * Thẻ tóm tắt Skeleton (dùng cho Home, Hóa đơn, Báo cáo khi chưa có cache & đang nạp)
+ */
+@Composable
+fun SkeletonSummaryCard(modifier: Modifier = Modifier) {
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(14.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.White),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+    ) {
+        Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
+            Box(Modifier.width(180.dp).height(12.dp).shimmerEffect(RoundedCornerShape(4.dp)))
+            Spacer(Modifier.height(10.dp))
+            Box(Modifier.width(160.dp).height(26.dp).shimmerEffect(RoundedCornerShape(6.dp)))
+            Spacer(Modifier.height(14.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Box(Modifier.width(110.dp).height(14.dp).shimmerEffect(RoundedCornerShape(4.dp)))
+                Box(Modifier.width(95.dp).height(14.dp).shimmerEffect(RoundedCornerShape(4.dp)))
+            }
+        }
+    }
+}
+
+/**
+ * Thẻ danh sách Skeleton tổng quát (dùng cho Khách thuê, Hợp đồng, Cài đặt)
+ */
+@Composable
+fun SkeletonListCard(modifier: Modifier = Modifier) {
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(14.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.White),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(Modifier.size(44.dp).shimmerEffect(RoundedCornerShape(10.dp)))
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Box(Modifier.width(140.dp).height(16.dp).shimmerEffect(RoundedCornerShape(4.dp)))
+                Spacer(Modifier.height(8.dp))
+                Box(Modifier.width(190.dp).height(12.dp).shimmerEffect(RoundedCornerShape(4.dp)))
+            }
+            Spacer(Modifier.width(8.dp))
+            Box(Modifier.width(68.dp).height(24.dp).shimmerEffect(RoundedCornerShape(6.dp)))
+        }
+    }
+}
+
+/**
+ * Thẻ ghi chỉ số điện/nước Skeleton trong lúc chờ chỉ số cũ từ máy chủ
+ */
+@Composable
+fun SkeletonMeterCard(modifier: Modifier = Modifier) {
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(14.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.White)
+    ) {
+        Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(36.dp).shimmerEffect(RoundedCornerShape(8.dp)))
+                Spacer(Modifier.width(10.dp))
+                Column {
+                    Box(Modifier.width(120.dp).height(16.dp).shimmerEffect(RoundedCornerShape(4.dp)))
+                    Spacer(Modifier.height(6.dp))
+                    Box(Modifier.width(100.dp).height(12.dp).shimmerEffect(RoundedCornerShape(4.dp)))
+                }
+            }
+            Spacer(Modifier.height(16.dp))
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Box(Modifier.weight(1f).height(56.dp).shimmerEffect(RoundedCornerShape(8.dp)))
+                Box(Modifier.weight(1.3f).height(56.dp).shimmerEffect(RoundedCornerShape(8.dp)))
+            }
+            Spacer(Modifier.height(14.dp))
+            Box(Modifier.fillMaxWidth().height(54.dp).shimmerEffect(RoundedCornerShape(10.dp)))
+        }
+    }
+}
+

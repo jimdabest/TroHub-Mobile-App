@@ -18,6 +18,7 @@ val BackgroundGray = Color(0xFFF8F9FA)       // Nền app cao cấp, dịu mắt
 val SurfaceWhite = Color(0xFFFFFFFF)         // Nền Card trắng tinh khôi
 val BorderSubtle = Color(0xFFE2E8F0)         // Đường viền thẻ siêu mảnh, tinh tế
 val BorderHover = Color(0xFFCBD5E1)          // Đường viền khi focus/hover
+val InputBorder = Color(0xFF94A3B8)          // Viền rõ nét cho tất cả ô nhập liệu
 
 // Text Colors (High contrast, WCAG AAA compliant)
 val TextPrimary = Color(0xFF0F172A)          // Tiêu đề, số liệu chính (Deep Slate)
