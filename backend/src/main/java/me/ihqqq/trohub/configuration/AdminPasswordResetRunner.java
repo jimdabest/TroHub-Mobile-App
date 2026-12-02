@@ -55,7 +55,7 @@ public class AdminPasswordResetRunner implements ApplicationRunner {
             }
 
             String confirmationText = console.readLine(
-                    "Nhập RESET để xác nhận cập nhật tài khoản khang_admin: ");
+                    "Nhập RESET để xác nhận cập nhật tài khoản %s: ", resetService.targetUsername());
             if (!"RESET".equals(confirmationText)) {
                 throw new IllegalStateException("Chưa xác nhận; không thực hiện reset.");
             }

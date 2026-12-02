@@ -37,8 +37,4 @@ public class ApplicationInitConfig {
             log.warn("Đã tạo tài khoản admin '{}'", username);
         };
     }
-    @Bean
-    public com.fasterxml.jackson.databind.ObjectMapper objectMapper() {
-        return new com.fasterxml.jackson.databind.ObjectMapper();
-    }
 }

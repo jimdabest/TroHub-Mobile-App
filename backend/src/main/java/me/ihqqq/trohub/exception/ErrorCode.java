@@ -92,6 +92,7 @@ public enum ErrorCode {
     TOO_MANY_LINK_ATTEMPTS(2104, "Nhập sai mã quá nhiều lần, vui lòng thử lại sau 15 phút", HttpStatus.TOO_MANY_REQUESTS),
     PAYMENT_AMOUNT_OUT_OF_RANGE(2002, "Số tiền thanh toán online nằm ngoài giới hạn của cổng thanh toán (VNPay: 5.000đ–999.999.999đ, MoMo: 1.000đ–50.000.000đ)", HttpStatus.BAD_REQUEST),
     PAYMENT_GATEWAY_ERROR(2003, "Cổng thanh toán không phản hồi hoặc từ chối yêu cầu", HttpStatus.BAD_GATEWAY),
+    GOOGLE_LOGIN_NOT_CONFIGURED(2401, "Đăng nhập bằng Google chưa được cấu hình trên máy chủ", HttpStatus.SERVICE_UNAVAILABLE),
     PAYMENT_GATEWAY_NOT_CONFIGURED(2001, "Cổng thanh toán online chưa được cấu hình", HttpStatus.SERVICE_UNAVAILABLE),
     INVOICE_HAS_PENDING_PAYMENT(2004, "Hóa đơn đang có giao dịch thanh toán online chờ xử lý, vui lòng thử lại sau ít phút", HttpStatus.CONFLICT),
     TRANSACTION_NOT_FOUND(2005, "Không tìm thấy giao dịch", HttpStatus.NOT_FOUND),

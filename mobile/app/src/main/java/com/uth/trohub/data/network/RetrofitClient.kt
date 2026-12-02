@@ -7,17 +7,20 @@ import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
-import java.io.IOException
 import java.util.concurrent.TimeUnit
 
 object RetrofitClient {
 
-    // Bộ ghi log (Interceptor): Giúp in toàn bộ dữ liệu gửi đi và nhận về ra tab Logcat
     private val loggingInterceptor = HttpLoggingInterceptor().apply {
-        level = HttpLoggingInterceptor.Level.BODY
+        level = HttpLoggingInterceptor.Level.NONE
+        redactHeader("Authorization")
     }
 
-    // Interceptor tự động thêm Bearer token vào header nếu người dùng đã đăng nhập
+    fun setHttpLogging(enabled: Boolean) {
+        loggingInterceptor.level =
+            if (enabled) HttpLoggingInterceptor.Level.BODY else HttpLoggingInterceptor.Level.NONE
+    }
+
     private val authInterceptor = Interceptor { chain ->
         val originalRequest = chain.request()
         val token = TokenManager.getToken()
@@ -30,11 +33,10 @@ object RetrofitClient {
         chain.proceed(requestBuilder.build())
     }
 
-    // Interceptor định tuyến động theo Base URL được lưu và tự động thử fallback nếu host chính bị lỗi
+
     private val hostSelectionInterceptor = Interceptor { chain ->
         var request = chain.request()
-        val configuredBase = TokenManager.getBaseUrl()
-        val parsedTarget = configuredBase.toHttpUrlOrNull()
+        val parsedTarget = TokenManager.getBaseUrl().toHttpUrlOrNull()
 
         if (parsedTarget != null) {
             val newUrl = request.url.newBuilder()
@@ -45,28 +47,9 @@ object RetrofitClient {
             request = request.newBuilder().url(newUrl).build()
         }
 
-        try {
-            chain.proceed(request)
-        } catch (e: IOException) {
-            val currentHost = request.url.host
-            val fallbackCandidates = listOf("192.168.2.167", "10.0.2.2", "127.0.0.1")
-                .filter { it != currentHost }
-
-            for (candidateHost in fallbackCandidates) {
-                try {
-                    val socket = java.net.Socket()
-                    socket.connect(java.net.InetSocketAddress(candidateHost, request.url.port), 1000)
-                    socket.close()
-                    val updatedBase = "${request.url.scheme}://$candidateHost:${request.url.port}/api/v1/"
-                    TokenManager.saveBaseUrl(updatedBase)
-                    break
-                } catch (_: Exception) { }
-            }
-            throw e
-        }
+        chain.proceed(request)
     }
 
-    // Gắn các interceptor vào OkHttpClient
     private val client = OkHttpClient.Builder()
         .addInterceptor(hostSelectionInterceptor)
         .addInterceptor(authInterceptor)

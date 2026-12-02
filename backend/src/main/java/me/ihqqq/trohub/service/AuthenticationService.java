@@ -44,6 +44,7 @@ public class AuthenticationService {
     PasswordEncoder passwordEncoder;
     JwtProperties jwtProperties;
     LoginAttemptService loginAttemptService;
+    GoogleTokenVerifier googleTokenVerifier;
 
     public AuthenticationResponse authenticate(AuthenticationRequest request, String clientIp) {
         String login = request.getUsername().trim().toLowerCase(Locale.ROOT);
@@ -65,69 +66,57 @@ public class AuthenticationService {
         if (idTokenString == null || idTokenString.isBlank()) {
             throw new AppException(ErrorCode.UNAUTHENTICATED);
         }
+        if (!googleTokenVerifier.isConfigured()) {
+            log.error("GOOGLE_CLIENT_IDS chưa được cấu hình -> từ chối đăng nhập Google");
+            throw new AppException(ErrorCode.GOOGLE_LOGIN_NOT_CONFIGURED);
+        }
 
-        try {
-            SignedJWT signedJWT = SignedJWT.parse(idTokenString);
-            JWTClaimsSet claims = signedJWT.getJWTClaimsSet();
+        // Google xác nhận chữ ký, issuer, audience và hạn dùng; ta chỉ tin dữ liệu sau bước này.
+        GoogleTokenVerifier.GoogleIdentity identity = googleTokenVerifier.verify(idTokenString)
+                .orElseThrow(() -> new AppException(ErrorCode.UNAUTHENTICATED));
 
-            Date expirationTime = claims.getExpirationTime();
-            if (expirationTime != null && expirationTime.before(new Date())) {
-                log.warn("Google ID token expired");
-                throw new AppException(ErrorCode.UNAUTHENTICATED);
-            }
-
-            String issuer = claims.getIssuer();
-            if (issuer == null || (!issuer.contains("accounts.google.com"))) {
-                log.warn("Invalid Google ID token issuer: {}", issuer);
-                throw new AppException(ErrorCode.UNAUTHENTICATED);
-            }
-
-            String email = claims.getStringClaim("email");
-            if (email == null || email.isBlank()) {
-                log.warn("Google ID token missing email claim");
-                throw new AppException(ErrorCode.UNAUTHENTICATED);
-            }
-
-            email = email.trim().toLowerCase(Locale.ROOT);
-            String name = claims.getStringClaim("name");
-            if (name == null || name.isBlank()) {
-                name = email.split("@")[0];
-            }
-
-            User user = userRepository.findByUsernameOrEmail(email).orElse(null);
-            if (user == null) {
-                String baseUsername = email.split("@")[0].replaceAll("[^a-zA-Z0-9_]", "");
-                if (baseUsername.isBlank()) {
-                    baseUsername = "user";
-                }
-                String username = baseUsername;
-                int suffix = 1;
-                while (userRepository.existsByUsername(username)) {
-                    username = baseUsername + suffix;
-                    suffix++;
-                }
-
-                user = new User();
-                user.setUsername(username);
-                user.setEmail(email);
-                user.setFullName(name);
-                user.setPassword(passwordEncoder.encode(UUID.randomUUID().toString()));
-                user.setRole(Role.USER);
-                user.setEnabled(true);
-                user = userRepository.save(user);
-                log.info("Auto-registered new user via Google Sign-In: {} ({})", username, email);
-            } else if (user.isDeleted() || !user.isEnabled()) {
-                throw new AppException(ErrorCode.UNAUTHENTICATED);
-            }
-
-            return AuthenticationResponse.builder()
-                    .token(generateToken(user))
-                    .authenticated(true)
-                    .build();
-        } catch (ParseException e) {
-            log.error("Failed to parse Google ID token", e);
+        if (!identity.emailVerified() || identity.email() == null || identity.email().isBlank()) {
+            log.warn("Google ID token thiếu email hoặc email chưa được Google xác minh");
             throw new AppException(ErrorCode.UNAUTHENTICATED);
         }
+
+        String email = identity.email().trim().toLowerCase(Locale.ROOT);
+        String name = identity.name();
+        if (name == null || name.isBlank()) {
+            name = email.split("@")[0];
+        }
+
+        // Chỉ khớp theo EMAIL, không khớp username: tránh việc username trùng chuỗi email gây chiếm tài khoản.
+        User user = userRepository.findFirstByEmailIgnoreCaseAndDeletedFalseOrderByCreatedAtAsc(email).orElse(null);
+        if (user == null) {
+            String baseUsername = email.split("@")[0].replaceAll("[^a-zA-Z0-9_]", "");
+            if (baseUsername.isBlank()) {
+                baseUsername = "user";
+            }
+            String username = baseUsername;
+            int suffix = 1;
+            while (userRepository.existsByUsername(username)) {
+                username = baseUsername + suffix;
+                suffix++;
+            }
+
+            user = new User();
+            user.setUsername(username);
+            user.setEmail(email);
+            user.setFullName(name);
+            user.setPassword(passwordEncoder.encode(UUID.randomUUID().toString()));
+            user.setRole(Role.USER);
+            user.setEnabled(true);
+            user = userRepository.save(user);
+            log.info("Auto-registered new user via Google Sign-In: {} ({})", username, email);
+        } else if (!user.isEnabled()) {
+            throw new AppException(ErrorCode.UNAUTHENTICATED);
+        }
+
+        return AuthenticationResponse.builder()
+                .token(generateToken(user))
+                .authenticated(true)
+                .build();
     }
 
     public IntrospectResponse introspect(IntrospectRequest request) {

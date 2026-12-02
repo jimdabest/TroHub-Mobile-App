@@ -1,25 +1,35 @@
 package me.ihqqq.trohub.service;
 
-import lombok.RequiredArgsConstructor;
 import me.ihqqq.trohub.entity.User;
 import me.ihqqq.trohub.enums.Role;
 import me.ihqqq.trohub.repository.UserRepository;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
-@RequiredArgsConstructor
 public class AdminPasswordResetService {
-
-    public static final String TARGET_USERNAME = "khang_admin";
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
+    private final String targetUsername;
+
+    public AdminPasswordResetService(UserRepository userRepository,
+                                     PasswordEncoder passwordEncoder,
+                                     @Value("${app.admin.username:admin}") String targetUsername) {
+        this.userRepository = userRepository;
+        this.passwordEncoder = passwordEncoder;
+        this.targetUsername = targetUsername;
+    }
+
+    public String targetUsername() {
+        return targetUsername;
+    }
 
     @Transactional
     public void resetPassword(String newPassword) {
-        User user = userRepository.findByUsername(TARGET_USERNAME)
+        User user = userRepository.findByUsername(targetUsername)
                 .orElseThrow(() -> new IllegalStateException("Tài khoản mục tiêu không tồn tại."));
 
         if (user.getRole() != Role.ADMIN) {
@@ -28,7 +38,7 @@ public class AdminPasswordResetService {
 
         String passwordHash = passwordEncoder.encode(newPassword);
         int updatedRows = userRepository.updatePasswordForRole(
-                TARGET_USERNAME,
+                targetUsername,
                 Role.ADMIN,
                 passwordHash);
 
