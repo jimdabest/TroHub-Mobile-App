@@ -21,18 +21,24 @@ android {
     }
 
     buildTypes {
+        debug {
+            buildConfigField("String", "DEFAULT_BASE_URL", "\"http://10.0.2.2:8080/api/v1/\"")
+        }
         release {
+            buildConfigField("String", "DEFAULT_BASE_URL", "\"https://trohub-mobile-app.onrender.com/api/v1/\"")
             optimization {
                 enable = false
             }
         }
     }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 

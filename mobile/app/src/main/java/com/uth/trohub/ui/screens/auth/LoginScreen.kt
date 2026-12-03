@@ -1,8 +1,9 @@
-package com.uth.trohub.ui.screens
+package com.uth.trohub.ui.screens.auth
 
+import android.widget.Toast
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -11,13 +12,13 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
@@ -30,7 +31,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.uth.trohub.data.local.TokenManager
-import com.uth.trohub.ui.components.StatusChip
 import com.uth.trohub.ui.screens.auth.LoginViewModel
 import com.uth.trohub.ui.theme.*
 import com.uth.trohub.util.GoogleAuthHelper
@@ -47,7 +47,6 @@ fun LoginScreen(
     var username by remember { mutableStateOf(TokenManager.getLastUsername() ?: "") }
     var password by remember { mutableStateOf("") }
     var passwordVisible by remember { mutableStateOf(false) }
-    var showServerConfigDialog by remember { mutableStateOf(false) }
     var showGoogleConfigDialog by remember { mutableStateOf(false) }
     val coroutineScope = rememberCoroutineScope()
 
@@ -187,7 +186,7 @@ fun LoginScreen(
                             viewModel.loginWithGoogle(idToken, email)
                         },
                         onError = { err ->
-                            android.widget.Toast.makeText(context, err, android.widget.Toast.LENGTH_LONG).show()
+                            Toast.makeText(context, err, Toast.LENGTH_LONG).show()
                             if (err.contains("Developer", ignoreCase = true) || err.contains("cấu hình", ignoreCase = true) || err.contains("Client ID", ignoreCase = true)) {
                                 showGoogleConfigDialog = true
                             }
@@ -199,10 +198,10 @@ fun LoginScreen(
                 .fillMaxWidth()
                 .height(48.dp),
             shape = RoundedCornerShape(12.dp),
-            border = androidx.compose.foundation.BorderStroke(1.dp, BorderSubtle),
+            border = BorderStroke(1.dp, BorderSubtle),
             colors = ButtonDefaults.outlinedButtonColors(containerColor = SurfaceWhite)
         ) {
-            Text("G ", fontWeight = FontWeight.Black, fontSize = 17.sp, color = androidx.compose.ui.graphics.Color(0xFF4285F4))
+            Text("G ", fontWeight = FontWeight.Black, fontSize = 17.sp, color = Color(0xFF4285F4))
             Spacer(Modifier.width(6.dp))
             Text("Đăng nhập bằng tài khoản Google", color = TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
         }
@@ -212,36 +211,6 @@ fun LoginScreen(
         TextButton(onClick = onNavigateToRegister) {
             Text("Chưa có tài khoản? Đăng ký ngay")
         }
-
-        Spacer(modifier = Modifier.height(20.dp))
-
-        // Nút chỉnh sửa cấu hình máy chủ
-        Row(
-            modifier = Modifier
-                .clickable { showServerConfigDialog = true }
-                .padding(8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(Icons.Default.Settings, contentDescription = null, tint = TextSecondary, modifier = Modifier.size(16.dp))
-            Spacer(modifier = Modifier.width(6.dp))
-            Text(
-                text = "Máy chủ: ${uiState.currentServerUrl.removePrefix("http://").removeSuffix("/")}",
-                fontSize = 11.sp,
-                color = TextSecondary
-            )
-        }
-    }
-
-    if (showServerConfigDialog) {
-        ServerConfigDialog(
-            currentUrl = uiState.currentServerUrl,
-            onDismiss = { showServerConfigDialog = false },
-            onTestConnection = { url, callback -> viewModel.testConnection(url, callback) },
-            onSave = { newUrl ->
-                viewModel.updateServerUrl(newUrl)
-                showServerConfigDialog = false
-            }
-        )
     }
 
     if (showGoogleConfigDialog) {
@@ -259,7 +228,7 @@ fun LoginScreen(
                         viewModel.loginWithGoogle(idToken, email)
                     },
                     onError = { err ->
-                        android.widget.Toast.makeText(context, err, android.widget.Toast.LENGTH_LONG).show()
+                        Toast.makeText(context, err, Toast.LENGTH_LONG).show()
                     }
                 )
             }
@@ -385,109 +354,6 @@ private fun GoogleConfigDialog(
         dismissButton = {
             TextButton(onClick = onDismiss) {
                 Text("Đóng")
-            }
-        }
-    )
-}
-
-@Composable
-private fun ServerConfigDialog(
-    currentUrl: String,
-    onDismiss: () -> Unit,
-    onTestConnection: (String, (Boolean, String) -> Unit) -> Unit,
-    onSave: (String) -> Unit
-) {
-    var urlInput by remember { mutableStateOf(currentUrl) }
-    var testResult by remember { mutableStateOf<Pair<Boolean, String>?>(null) }
-    var isTesting by remember { mutableStateOf(false) }
-
-    val presets = listOf(
-        Pair("127.0.0.1 (ADB Reverse)", "http://127.0.0.1:8080/api/v1/"),
-        Pair("10.0.2.2 (Emulator)", "http://10.0.2.2:8080/api/v1/")
-    )
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Cấu Hình Máy Chủ Backend", fontWeight = FontWeight.Bold, fontSize = 16.sp) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(
-                    text = "Nhập địa chỉ máy chủ hoặc chọn địa chỉ phù hợp bên dưới. Máy thật dùng Wi-Fi: nhập http://<IP máy tính>:8080/api/v1/ (cùng mạng với máy chạy backend).",
-                    fontSize = 12.sp,
-                    color = TextSecondary
-                )
-
-                OutlinedTextField(
-                    value = urlInput,
-                    onValueChange = {
-                        urlInput = it
-                        testResult = null
-                    },
-                    label = { Text("Server Base URL") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-
-                Row(
-                    modifier = Modifier.horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    presets.forEach { (label, presetUrl) ->
-                        val isSelected = urlInput.trimEnd('/') == presetUrl.trimEnd('/')
-                        StatusChip(
-                            text = label,
-                            backgroundColor = if (isSelected) PrimaryGreen else LightMint,
-                            textColor = if (isSelected) White else PrimaryGreen,
-                            modifier = Modifier.clickable {
-                                urlInput = presetUrl
-                                testResult = null
-                            }
-                        )
-                    }
-                }
-
-                if (testResult != null) {
-                    val (success, message) = testResult!!
-                    Text(
-                        text = (if (success) "✓ " else "✗ ") + message,
-                        color = if (success) PrimaryGreen else MaterialTheme.colorScheme.error,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Medium
-                    )
-                }
-
-                OutlinedButton(
-                    onClick = {
-                        isTesting = true
-                        testResult = null
-                        onTestConnection(urlInput) { success, msg ->
-                            isTesting = false
-                            testResult = Pair(success, msg)
-                        }
-                    },
-                    enabled = !isTesting && urlInput.isNotBlank(),
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(8.dp)
-                ) {
-                    if (isTesting) {
-                        CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
-                        Spacer(Modifier.width(8.dp))
-                    }
-                    Text("Kiểm tra kết nối máy chủ")
-                }
-            }
-        },
-        confirmButton = {
-            Button(
-                onClick = { onSave(urlInput) },
-                enabled = urlInput.isNotBlank()
-            ) {
-                Text("Lưu cấu hình")
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("Hủy")
             }
         }
     )

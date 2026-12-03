@@ -6,8 +6,7 @@ import android.content.SharedPreferences
 object TokenManager {
     private const val PREFS_NAME = "trohub_prefs"
     private const val KEY_TOKEN = "jwt_token"
-    private const val KEY_BASE_URL = "base_url"
-    const val DEFAULT_BASE_URL = "http://10.0.2.2:8080/api/v1/"
+    const val BASE_URL = "https://trohub-mobile-app.onrender.com/api/v1/"
     private const val KEY_ACTIVE_PROPERTY_ID = "active_property_id"
     private const val KEY_ACTIVE_PROPERTY_NAME = "active_property_name"
     private const val KEY_BANK_NAME = "bank_name"
@@ -43,19 +42,6 @@ object TokenManager {
 
     fun isLoggedIn(): Boolean {
         return !getToken().isNullOrBlank()
-    }
-
-    fun getBaseUrl(): String {
-        return prefs?.getString(KEY_BASE_URL, null) ?: DEFAULT_BASE_URL
-    }
-
-    fun saveBaseUrl(url: String) {
-        val cleanUrl = if (url.endsWith("/")) url else "$url/"
-        prefs?.edit()?.putString(KEY_BASE_URL, cleanUrl)?.apply()
-    }
-
-    fun resetBaseUrl() {
-        prefs?.edit()?.remove(KEY_BASE_URL)?.apply()
     }
 
     fun saveActiveProperty(id: String, name: String) {

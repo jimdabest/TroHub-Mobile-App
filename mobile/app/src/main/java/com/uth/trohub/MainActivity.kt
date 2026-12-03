@@ -22,7 +22,7 @@ import com.uth.trohub.navigation.AppRoute
 import com.uth.trohub.navigation.BottomNavItem
 import com.uth.trohub.ui.components.AppBottomBar
 import com.uth.trohub.ui.components.AppTopBar
-import com.uth.trohub.ui.screens.LoginScreen
+import com.uth.trohub.ui.screens.auth.LoginScreen
 import com.uth.trohub.ui.screens.auth.RegisterScreen
 import com.uth.trohub.ui.screens.home.HomeScreen
 import com.uth.trohub.ui.screens.invoices.InvoiceListScreen

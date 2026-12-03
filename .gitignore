@@ -9,3 +9,8 @@ local.properties
 .agent/
 .agents/
 .impeccable/
+
+
+*.jks
+*.keystore
+keystore.properties

@@ -6,33 +6,23 @@ import com.uth.trohub.data.local.TokenManager
 import com.uth.trohub.data.model.AuthRequest
 import com.uth.trohub.data.model.GoogleLoginRequest
 import com.uth.trohub.data.network.RetrofitClient
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import okhttp3.OkHttpClient
-import okhttp3.Request
 import org.json.JSONObject
-import java.util.concurrent.TimeUnit
 
 data class LoginUiState(
     val isLoading: Boolean = false,
     val errorMessage: String? = null,
     val loginSuccess: Boolean = false,
-    val token: String? = null,
-    val currentServerUrl: String = TokenManager.getBaseUrl()
+    val token: String? = null
 )
 
 class LoginViewModel : ViewModel() {
 
     private val _uiState = MutableStateFlow(LoginUiState())
     val uiState: StateFlow<LoginUiState> = _uiState.asStateFlow()
-
-    fun updateServerUrl(newUrl: String) {
-        TokenManager.saveBaseUrl(newUrl)
-        _uiState.value = _uiState.value.copy(currentServerUrl = TokenManager.getBaseUrl(), errorMessage = null)
-    }
 
     fun login(username: String, pass: String) {
         _uiState.value = _uiState.value.copy(isLoading = true, errorMessage = null)
@@ -83,10 +73,10 @@ class LoginViewModel : ViewModel() {
                     )
                 }
             } catch (e: Exception) {
-                val server = TokenManager.getBaseUrl()
+                val server = TokenManager.BASE_URL
                 _uiState.value = _uiState.value.copy(
                     isLoading = false,
-                    errorMessage = "Không thể kết nối đến máy chủ ($server): ${e.localizedMessage ?: "Vui lòng kiểm tra lại IP hoặc bật backend."}"
+                    errorMessage = "Không thể kết nối đến máy chủ ($server): ${e.localizedMessage ?: "Vui lòng kiểm tra mạng và thử lại (máy chủ có thể đang khởi động, chờ khoảng 1 phút)."}"
                 )
             }
         }
@@ -134,10 +124,10 @@ class LoginViewModel : ViewModel() {
                     )
                 }
             } catch (e: Exception) {
-                val server = TokenManager.getBaseUrl()
+                val server = TokenManager.BASE_URL
                 _uiState.value = _uiState.value.copy(
                     isLoading = false,
-                    errorMessage = "Không thể kết nối đến máy chủ ($server): ${e.localizedMessage ?: "Vui lòng thử lại sau."}"
+                    errorMessage = "Không thể kết nối đến máy chủ ($server): ${e.localizedMessage ?: "Vui lòng kiểm tra mạng và thử lại (máy chủ có thể đang khởi động, chờ khoảng 1 phút)."}"
                 )
             }
         }
@@ -166,28 +156,6 @@ class LoginViewModel : ViewModel() {
         } catch (_: Exception) {
             if (TokenManager.getUserMode() != TokenManager.MODE_LANDLORD) {
                 TokenManager.setUserMode(TokenManager.MODE_TENANT)
-            }
-        }
-    }
-
-    fun testConnection(targetUrl: String, onResult: (Boolean, String) -> Unit) {
-        viewModelScope.launch(Dispatchers.IO) {
-            try {
-                val cleanUrl = if (targetUrl.endsWith("/")) targetUrl else "$targetUrl/"
-                val healthUrl = cleanUrl + "actuator/health"
-                val request = Request.Builder().url(healthUrl).build()
-                val testClient = OkHttpClient.Builder()
-                    .connectTimeout(5, TimeUnit.SECONDS)
-                    .readTimeout(5, TimeUnit.SECONDS)
-                    .build()
-                val response = testClient.newCall(request).execute()
-                if (response.isSuccessful) {
-                    onResult(true, "Kết nối thành công (HTTP ${response.code})")
-                } else {
-                    onResult(false, "Máy chủ phản hồi mã lỗi: HTTP ${response.code}")
-                }
-            } catch (e: Exception) {
-                onResult(false, "Không thể kết nối: ${e.localizedMessage}")
             }
         }
     }

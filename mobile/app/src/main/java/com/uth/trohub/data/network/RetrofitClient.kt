@@ -1,7 +1,6 @@
 package com.uth.trohub.data.network
 
 import com.uth.trohub.data.local.TokenManager
-import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.Interceptor
 import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
@@ -34,24 +33,7 @@ object RetrofitClient {
     }
 
 
-    private val hostSelectionInterceptor = Interceptor { chain ->
-        var request = chain.request()
-        val parsedTarget = TokenManager.getBaseUrl().toHttpUrlOrNull()
-
-        if (parsedTarget != null) {
-            val newUrl = request.url.newBuilder()
-                .scheme(parsedTarget.scheme)
-                .host(parsedTarget.host)
-                .port(parsedTarget.port)
-                .build()
-            request = request.newBuilder().url(newUrl).build()
-        }
-
-        chain.proceed(request)
-    }
-
     private val client = OkHttpClient.Builder()
-        .addInterceptor(hostSelectionInterceptor)
         .addInterceptor(authInterceptor)
         .addInterceptor(loggingInterceptor)
         .connectTimeout(5, TimeUnit.SECONDS)
@@ -63,7 +45,7 @@ object RetrofitClient {
     // Khởi tạo Retrofit
     val retrofit: Retrofit by lazy {
         Retrofit.Builder()
-            .baseUrl(TokenManager.DEFAULT_BASE_URL)
+            .baseUrl(TokenManager.BASE_URL)
             .client(client)
             .addConverterFactory(GsonConverterFactory.create())
             .build()
