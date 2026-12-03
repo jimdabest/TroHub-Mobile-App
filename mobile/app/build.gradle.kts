@@ -4,6 +4,10 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
+base {
+    archivesName.set("TroHub-Mobile")
+}
+
 android {
     namespace = "com.uth.trohub"
     compileSdk {

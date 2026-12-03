@@ -246,8 +246,11 @@ private fun GoogleConfigDialog(
     val clipboardManager = LocalClipboardManager.current
     val context = LocalContext.current
 
-    val sha1 = "06:20:CF:57:5E:B7:09:7B:1F:6C:6D:94:9B:8B:C9:1F:75:79:22:6A"
-    val packageName = "com.uth.trohub"
+    val sha1 = remember(context) {
+        GoogleAuthHelper.getAppSha1Fingerprint(context)
+            ?: "06:20:CF:57:5E:B7:09:7B:1F:6C:6D:94:9B:8B:C9:1F:75:79:22:6A"
+    }
+    val packageName = context.packageName
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -308,7 +311,7 @@ private fun GoogleConfigDialog(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("SHA-1 (Debug Keystore):", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = TextSecondary)
+                            Text("SHA-1 (Chữ ký APK hiện tại):", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = TextSecondary)
                             Text(sha1, fontSize = 11.sp, color = TextPrimary)
                         }
                         IconButton(
@@ -334,7 +337,10 @@ private fun GoogleConfigDialog(
                 )
 
                 Text(
-                    text = "💡 Lưu ý: Trên Google Cloud Console -> APIs & Services -> Credentials: Tạo OAuth Client ID loại 'Web Application' để lấy Web Client ID điền vào đây.",
+                    text = "💡 Lưu ý: Trên Google Cloud Console -> APIs & Services -> Credentials: " +
+                        "(1) Tạo Client ID loại 'Web Application' điền vào ô trên; " +
+                        "(2) Tạo Client ID loại 'Android' với Package Name và SHA-1 ở trên; " +
+                        "(3) Nếu OAuth Consent Screen ở trạng thái Testing, hãy thêm Gmail vào mục Test users.",
                     fontSize = 11.sp,
                     color = TextSecondary,
                     lineHeight = 15.sp
